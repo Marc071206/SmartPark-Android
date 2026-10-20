@@ -7,7 +7,7 @@ Group assignment ([N] members).
 
 ## Features
 
-- Parking discovery
+- Parking discovery, with an "AI Recommended" sort that ranks lots by a weighted score of estimated fee, distance and slot availability
 - Reservation and queue management
 - Parking session tracking
 - Tariff management: monthly passes, payment methods, public holiday calendar
