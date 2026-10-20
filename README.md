@@ -2,8 +2,7 @@
 
 A smart parking app for Android, built with Kotlin and Jetpack Compose.
 
-Mobile application development course assignment, TAR UMT.
-Group assignment ([N] members).
+Group assignment
 
 ## Features
 
@@ -28,11 +27,7 @@ Group assignment ([N] members).
 3. Add your Supabase URL and anon key in `data/remote/SupabaseClient.kt`.
 4. Sync Gradle, then run on an emulator or device.
 
-## Team
 
-- [Your Name] - [your module]
-- [Member 2] - [their module]
 
 ## My Contribution
-
-- [What you built]
+Developed parking-zone management, user authentication, admin functions, and cloud database integration.
