@@ -23,7 +23,7 @@ Group assignment
 ## Setup
 
 1. Clone the repository and open it in Android Studio.
-2. In your Supabase SQL editor, run `supabase/schema.sql`, then `supabase/migration_add_payment_and_holiday_management.sql`.
+2. In your Supabase SQL editor, run `supabase/schema.sql`, `supabase/migration_add_payment_and_holiday_management.sql`, `supabase/migration_add_parking_lot_is_active.sql`, then `supabase/migration_grant_api_access.sql` (choose "Run without RLS" if asked).
 3. Add your Supabase URL and anon key in `data/remote/SupabaseClient.kt`.
 4. Deploy the AI recommendation function:
    - Get a free Gemini API key at https://aistudio.google.com/apikey
