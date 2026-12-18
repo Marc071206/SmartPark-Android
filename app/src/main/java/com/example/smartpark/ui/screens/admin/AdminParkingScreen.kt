@@ -1,5 +1,7 @@
 package com.example.smartpark.ui.screens.admin
 
+import com.example.smartpark.ui.theme.*
+import com.example.smartpark.ui.components.AppHeader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -46,10 +48,12 @@ fun AdminParkingScreen(
     }
 
     Scaffold(
+        containerColor = AppBackground,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = { Text("Manage Parking Lots") },
+            AppHeader(
+                title = "Manage Parking Lots",
+                subtitle = "Admin",
                 actions = {
                     IconButton(onClick = onLogout) {
                         Icon(Icons.Filled.Logout, contentDescription = "Logout")

@@ -1,5 +1,6 @@
 package com.example.smartpark.ui.screens.admin
 
+import com.example.smartpark.ui.components.AppHeader
 import com.example.smartpark.ui.theme.*
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -61,8 +62,9 @@ fun AdminTariffScreen(viewModel: AdminTariffViewModel) {
     }
 
     Scaffold(
+        containerColor = AppBackground,
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = { TopAppBar(title = { Text("Manage Tariffs") }) }
+        topBar = { AppHeader(title = "Manage Tariffs", subtitle = "Admin · payment methods & holidays") }
     ) { padding ->
         if (state.isLoading) {
             Box(Modifier.padding(padding).fillMaxSize()) {

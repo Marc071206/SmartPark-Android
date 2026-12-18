@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.smartpark.data.model.ParkingLotWithDistance
+import com.example.smartpark.ui.components.*
 import com.example.smartpark.ui.theme.*
 
 @Composable
@@ -32,44 +33,15 @@ fun ParkingLotDetailScreen(
 ) {
     val lot = item.lot
     val isFull = lot.availableSlots <= 0
-    val ratio = if (lot.totalSlots > 0) lot.availableSlots.toFloat() / lot.totalSlots else 0f
-    val slotColor = when {
-        isFull -> StatusFull
-        ratio < 0.15f -> StatusLimited
-        else -> StatusAvailable
-    }
+    val slotColor = availabilityStatus(lot.availableSlots, lot.totalSlots).first
 
     Column(
         Modifier
             .fillMaxSize()
             .background(AppBackground)
     ) {
-        // Header
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
-                .background(Brush.linearGradient(listOf(BrandPrimary, BrandPrimaryDark)))
-                .statusBarsPadding()
-                .padding(start = 8.dp, end = 20.dp, top = 4.dp, bottom = 24.dp)
-        ) {
-            Column {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
-                }
-                Column(Modifier.padding(start = 12.dp)) {
-                    Surface(color = Color.White.copy(alpha = 0.18f), shape = CircleShape) {
-                        Text(
-                            "Zone ${lot.zone}",
-                            color = Color.White,
-                            style = MaterialTheme.typography.labelMedium,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
-                        )
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Text(lot.name, color = Color.White, style = MaterialTheme.typography.headlineSmall)
-                }
-            }
+        AppHeader(title = lot.name, onBack = onBack) {
+            StatusPill("Zone ${lot.zone}", Color.White, Color.White.copy(alpha = 0.18f))
         }
 
         Column(
@@ -98,7 +70,7 @@ fun ParkingLotDetailScreen(
                 )
                 InfoTile(
                     Icons.Filled.Payments, "Est. fee",
-                    item.estimatedFeeForPlan?.let { "RM%.2f".format(it) } ?: "—",
+                    item.estimatedFeeForPlan?.let { formatRm(it) } ?: "—",
                     WarningAmber, Modifier.weight(1f)
                 )
             }
@@ -124,17 +96,11 @@ fun ParkingLotDetailScreen(
 
             if (isFull) {
                 Spacer(Modifier.height(12.dp))
-                Surface(color = StatusFullBg, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Info, null, tint = StatusFull, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            "This lot is full right now. Join the queue and we'll hold the next free slot for you.",
-                            color = StatusFull,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                }
+                MessageBanner(
+                    "This lot is full right now. Join the queue and we'll hold the next free slot for you.",
+                    StatusFull,
+                    Icons.Filled.Info
+                )
             }
         }
 
@@ -142,41 +108,11 @@ fun ParkingLotDetailScreen(
         Surface(color = CardSurface, shadowElevation = 8.dp) {
             Column(Modifier.padding(16.dp)) {
                 if (!isFull) {
-                    Button(
-                        onClick = onReserve,
-                        shape = MaterialTheme.shapes.medium,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp)
-                    ) {
-                        Icon(Icons.Filled.EventAvailable, null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Reserve ahead · held 20 min", fontWeight = FontWeight.SemiBold)
-                    }
+                    PrimaryButton("Reserve ahead · held 20 min", onReserve, icon = Icons.Filled.EventAvailable)
                     Spacer(Modifier.height(8.dp))
-                    OutlinedButton(
-                        onClick = onParkNow,
-                        shape = MaterialTheme.shapes.medium,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp)
-                    ) {
-                        Icon(Icons.Filled.LocalParking, null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("I'm here now — start parking")
-                    }
+                    SecondaryButton("I'm here now — start parking", onParkNow, icon = Icons.Filled.LocalParking)
                 } else {
-                    Button(
-                        onClick = onJoinQueue,
-                        shape = MaterialTheme.shapes.medium,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp)
-                    ) {
-                        Icon(Icons.Filled.HourglassTop, null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Join waiting queue", fontWeight = FontWeight.SemiBold)
-                    }
+                    PrimaryButton("Join waiting queue", onJoinQueue, icon = Icons.Filled.HourglassTop)
                 }
             }
         }
@@ -192,15 +128,7 @@ private fun InfoTile(icon: ImageVector, label: String, value: String, tint: Colo
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(Modifier.padding(14.dp)) {
-            Box(
-                Modifier
-                    .size(32.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(tint.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp))
-            }
+            IconBadge(icon, tint, size = 36.dp)
             Spacer(Modifier.height(10.dp))
             Text(label, style = MaterialTheme.typography.labelMedium, color = TextMuted)
             Text(value, style = MaterialTheme.typography.titleMedium, color = TextPrimary)

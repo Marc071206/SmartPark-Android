@@ -1,5 +1,6 @@
 package com.example.smartpark.ui.screens.admin
 
+import com.example.smartpark.ui.components.AppHeader
 import com.example.smartpark.ui.theme.*
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -45,17 +46,15 @@ fun AdminHistoryScreen(
     }
 
     Scaffold(
+        containerColor = AppBackground,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = { Text(if (selectedUser == null) "User History" else selectedUser.fullName ?: selectedUser.username) },
-                navigationIcon = {
-                    if (selectedUser != null) {
-                        IconButton(onClick = { viewModel.clearSelectedUser() }) {
-                            Icon(Icons.Filled.ArrowBack, contentDescription = "Back to users")
-                        }
-                    }
-                },
+            AppHeader(
+                title = if (selectedUser == null) "User History" else selectedUser.fullName ?: selectedUser.username,
+                subtitle = if (selectedUser == null) "Admin · all users" else "Parking sessions",
+                onBack = if (selectedUser != null) {
+                    { viewModel.clearSelectedUser() }
+                } else null,
                 actions = {
                     IconButton(onClick = onLogout) {
                         Icon(Icons.Filled.Logout, contentDescription = "Logout")

@@ -1,5 +1,6 @@
 package com.example.smartpark.ui.screens.history
 
+import com.example.smartpark.ui.components.AppHeader
 import com.example.smartpark.ui.theme.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -83,15 +84,10 @@ fun HistoryDetailScreen(
     }
 
     Scaffold(
+        containerColor = AppBackground,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = { Text("Session Details", fontWeight = FontWeight.Bold) },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = BrandPrimary,
-                    titleContentColor = Color.White
-                )
-            )
+            AppHeader(title = "Session Details", onBack = onBack)
         }
     ) { padding ->
         Column(

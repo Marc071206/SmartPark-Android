@@ -1,5 +1,6 @@
 package com.example.smartpark.ui.screens.history
 
+import com.example.smartpark.ui.components.AppHeader
 import com.example.smartpark.ui.theme.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -42,14 +43,9 @@ fun HistoryScreen(
     val sessionsList = state.historySessions
 
     Scaffold(
+        containerColor = AppBackground,
         topBar = {
-            TopAppBar(
-                title = { Text("Parking History", fontWeight = FontWeight.Bold) },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = BrandPrimary,
-                    titleContentColor = Color.White
-                )
-            )
+            AppHeader(title = "Parking History", subtitle = "Your past and active sessions")
         }
     ) { padding ->
         Column(

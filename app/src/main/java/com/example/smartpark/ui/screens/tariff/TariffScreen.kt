@@ -1,5 +1,6 @@
 package com.example.smartpark.ui.screens.tariff
 
+import com.example.smartpark.ui.components.AppHeader
 import com.example.smartpark.ui.theme.*
 import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
@@ -83,15 +84,10 @@ fun TariffScreen(
     val activeZone = selectedZoneForPass?.takeIf { it in zones } ?: zones.first()
 
     Scaffold(
+        containerColor = AppBackground,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = { Text("Tariffs & Passes", fontWeight = FontWeight.Bold) },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = BrandPrimary,
-                    titleContentColor = Color.White
-                )
-            )
+            AppHeader(title = "Tariffs & Passes", subtitle = "Rates, monthly passes and special plans")
         }
     ) { padding ->
         LazyColumn(
