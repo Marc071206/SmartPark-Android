@@ -1,23 +1,30 @@
 package com.example.smartpark.ui.screens.admin
 
-import com.example.smartpark.ui.components.AppHeader
+import com.example.smartpark.ui.components.*
 import com.example.smartpark.ui.theme.*
-import androidx.compose.foundation.clickable
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Logout
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -45,21 +52,22 @@ fun AdminHistoryScreen(
         viewModel.clearError()
     }
 
+    // System back closes the selected user's history instead of leaving the screen.
+    BackHandler(enabled = selectedUser != null) { viewModel.clearSelectedUser() }
+
     Scaffold(
         containerColor = AppBackground,
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             AppHeader(
-                title = if (selectedUser == null) "User History" else selectedUser.fullName ?: selectedUser.username,
-                subtitle = if (selectedUser == null) "Admin · all users" else "Parking sessions",
+                title = if (selectedUser == null) "User history" else selectedUser.fullName ?: selectedUser.username,
+                subtitle = if (selectedUser == null) "Admin · ${state.users.size} users"
+                else "@${selectedUser.username} · ${state.sessionsForSelectedUser.size} sessions",
                 onBack = if (selectedUser != null) {
                     { viewModel.clearSelectedUser() }
                 } else null,
-                actions = {
-                    IconButton(onClick = onLogout) {
-                        Icon(Icons.Filled.Logout, contentDescription = "Logout")
-                    }
-                }
+                actions = { HeaderAction(Icons.AutoMirrored.Filled.Logout, "Log out", onLogout) }
             )
         }
     ) { padding ->
@@ -69,7 +77,7 @@ fun AdminHistoryScreen(
                 .fillMaxSize()
         ) {
             when {
-                state.isLoading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                state.isLoading -> LoadingState()
                 selectedUser == null -> UserListSection(
                     users = state.users,
                     sessionCountByUserId = state.sessionCountByUserId,
@@ -102,17 +110,43 @@ private fun UserListSection(
     onSelectUser: (String) -> Unit
 ) {
     if (users.isEmpty()) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("No users found.", color = TextMuted)
-        }
+        EmptyState(Icons.Filled.Group, "No users yet", "Registered drivers will appear here.")
         return
+    }
+    var query by rememberSaveable { mutableStateOf("") }
+    val filtered = remember(users, query) {
+        val q = query.trim()
+        if (q.isEmpty()) users
+        else users.filter { (it.fullName ?: "").contains(q, ignoreCase = true) || it.username.contains(q, ignoreCase = true) }
     }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        items(users, key = { it.id ?: it.username }) { user ->
+        item {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = { Text("Search by name or username") },
+                leadingIcon = { Icon(Icons.Filled.Search, null, tint = TextMuted) },
+                trailingIcon = {
+                    if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Close, "Clear search") }
+                },
+                singleLine = true,
+                shape = MaterialTheme.shapes.medium,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = CardSurface,
+                    unfocusedContainerColor = CardSurface,
+                    unfocusedBorderColor = DividerColor
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        if (filtered.isEmpty()) {
+            item { Text("No users match \"$query\".", color = TextMuted, modifier = Modifier.padding(8.dp)) }
+        }
+        items(filtered, key = { it.id ?: it.username }) { user ->
             UserRowCard(
                 user = user,
                 sessionCount = sessionCountByUserId[user.id] ?: 0,
@@ -124,25 +158,26 @@ private fun UserListSection(
 
 @Composable
 private fun UserRowCard(user: User, sessionCount: Int, onClick: () -> Unit) {
-    ElevatedCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Row(
-            Modifier.padding(16.dp).fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                Icon(Icons.Filled.Person, contentDescription = null, tint = TextMuted)
-                Spacer(Modifier.width(10.dp))
-                Column {
-                    Text(user.fullName ?: user.username, style = MaterialTheme.typography.titleMedium)
-                    Text("@${user.username} · ${user.userType}", style = MaterialTheme.typography.bodySmall, color = TextMuted)
-                }
+    val name = user.fullName ?: user.username
+    AppCard(onClick = onClick, contentPadding = PaddingValues(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(42.dp)
+                    .clip(CircleShape)
+                    .background(BrandPrimaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(name.take(1).uppercase(), color = BrandPrimary, fontWeight = FontWeight.Bold)
             }
-            Text(
-                "$sessionCount session${if (sessionCount == 1) "" else "s"}",
-                style = MaterialTheme.typography.bodySmall,
-                color = TextMuted
-            )
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(name, style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                Text("@${user.username} · ${user.userType}", style = MaterialTheme.typography.bodySmall, color = TextMuted)
+            }
+            StatusPill("$sessionCount", BrandPrimary, icon = Icons.Filled.History)
+            Spacer(Modifier.width(4.dp))
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = TextMuted)
         }
     }
 }
@@ -154,15 +189,13 @@ private fun UserHistorySection(
     onEdit: (ParkingSession) -> Unit
 ) {
     if (sessions.isEmpty()) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("This user has no parking history yet.", color = TextMuted)
-        }
+        EmptyState(Icons.Filled.History, "No parking history", "This user hasn't parked anywhere yet.")
         return
     }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         items(sessions, key = { it.id ?: "${it.userId}-${it.startTime}" }) { session ->
             SessionRowCard(session, lot = lotsById[session.parkingLotId], onEdit = { onEdit(session) })
@@ -172,33 +205,29 @@ private fun UserHistorySection(
 
 @Composable
 private fun SessionRowCard(session: ParkingSession, lot: ParkingLot?, onEdit: () -> Unit) {
-    ElevatedCard(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.padding(16.dp).fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+    val isActive = session.status == "active"
+    AppCard(onClick = onEdit, contentPadding = PaddingValues(start = 14.dp, top = 14.dp, end = 4.dp, bottom = 14.dp)) {
+        Row(verticalAlignment = Alignment.Top) {
+            ZoneBadge(lot?.zone ?: "-", size = 40.dp)
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(lot?.name ?: "Parking lot", style = MaterialTheme.typography.titleMedium)
-                Text("Zone ${lot?.zone ?: "-"} · Bay ${session.lotNumber}", style = MaterialTheme.typography.bodySmall, color = TextMuted)
-                Spacer(Modifier.height(4.dp))
+                Text(lot?.name ?: "Parking lot", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                Text("Bay ${session.lotNumber}", style = MaterialTheme.typography.bodySmall, color = TextMuted)
+                Spacer(Modifier.height(6.dp))
                 Text(
-                    "Start: ${DateUtils.formatHistoryTimestamp(session.startTime)}",
-                    style = MaterialTheme.typography.bodySmall
+                    "${DateUtils.formatHistoryTimestamp(session.startTime)} → " +
+                        (session.endTime?.let { DateUtils.formatHistoryTimestamp(it) } ?: "now"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
                 )
-                Text(
-                    "End: ${session.endTime?.let { DateUtils.formatHistoryTimestamp(it) } ?: "-"}",
-                    style = MaterialTheme.typography.bodySmall
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "RM%.2f · %s".format(session.fee ?: 0.0, session.status),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                    color = if (session.status == "active") MaterialTheme.colorScheme.error else StatusAvailable
-                )
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(formatRm(session.fee ?: 0.0), style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                    if (isActive) StatusPill("Active", StatusLimited, StatusLimitedBg)
+                    else StatusPill("Completed", StatusAvailable, StatusAvailableBg)
+                }
             }
-            IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, contentDescription = "Edit history") }
+            IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, contentDescription = "Edit history", tint = BrandPrimary) }
         }
     }
 }
@@ -233,7 +262,10 @@ private fun EditSessionDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Edit History Entry") },
+        containerColor = CardSurface,
+        shape = MaterialTheme.shapes.extraLarge,
+        icon = { IconBadge(Icons.Filled.Edit, BrandPrimary) },
+        title = { Text("Edit history entry") },
         text = {
             Column(
                 Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
@@ -319,7 +351,7 @@ private fun EditSessionDialog(
         },
         confirmButton = {
             TextButton(enabled = isValid && !isSaving, onClick = onSave) {
-                Text(if (isSaving) "Saving…" else "Save")
+                Text(if (isSaving) "Saving…" else "Save", fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
