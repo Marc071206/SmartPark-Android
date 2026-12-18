@@ -344,7 +344,7 @@ fun ZoneBadge(zone: String, size: Dp = 44.dp) {
 }
 
 /** Shared money formatting, e.g. "RM12.50". */
-fun formatRm(amount: Double): String = "RM%.2f".format(amount)
+fun formatRm(amount: Double): String = String.format(java.util.Locale.US, "RM%.2f", amount)
 
 /**
  * Slot availability as (text color, background, label):
