@@ -54,7 +54,7 @@ private data class SessionLotRef(@SerialName("parking_lot_id") val parkingLotId:
  * The app calculates each lot's fee for the planned duration, then sends the
  * candidates (fee, distance, availability) together with the user's type and
  * recently used lots to the `ai-recommend` Supabase Edge Function, which asks
- * Claude to rank them and explain each choice. The Anthropic API key stays on
+ * Google Gemini to rank them and explain each choice. The Gemini API key stays on
  * the server.
  *
  * If the AI call fails or times out (offline, function not deployed, ...),

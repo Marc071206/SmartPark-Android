@@ -1,17 +1,20 @@
-// Supabase Edge Function: ranks parking lots with Claude.
+// Supabase Edge Function: ranks parking lots with Google Gemini.
 //
-// Deploy:
-//   supabase secrets set ANTHROPIC_API_KEY=<your key>
-//   supabase functions deploy ai-recommend
+// Deploy (Supabase dashboard or CLI):
+//   1. Get a free API key at https://aistudio.google.com/apikey
+//   2. Add it as the Edge Function secret GEMINI_API_KEY
+//   3. Deploy this file as the function "ai-recommend"
+// Optional secret GEMINI_MODEL overrides the model (default below).
 //
 // The API key lives only on the server as a Supabase secret; the Android app
 // never sees it. The app sends the candidate lots (with fees it has already
 // calculated) and gets back an ordered list of lot ids plus a short reason
 // for each.
 
-import Anthropic from "npm:@anthropic-ai/sdk";
+import { ApiError, GoogleGenAI } from "npm:@google/genai@3.11.1";
 
-const client = new Anthropic(); // reads ANTHROPIC_API_KEY from the environment
+const ai = new GoogleGenAI({ apiKey: Deno.env.get("GEMINI_API_KEY") });
+const MODEL = Deno.env.get("GEMINI_MODEL") ?? "gemini-3.8-flash";
 
 const SYSTEM_PROMPT = `You are the parking recommendation engine of SmartPark, a parking app.
 Rank the candidate parking lots from best to worst for this driver.
@@ -94,29 +97,20 @@ Deno.serve(async (req) => {
   });
 
   try {
-    const response = await client.beta.messages.create({
-      model: "claude-opus-5-5",
-      max_tokens: 4000,
-      // Ranking a short list is a simple task: low effort keeps latency down.
-      output_config: {
-        effort: "low",
-        format: { type: "json_schema", schema: OUTPUT_SCHEMA },
+    const response = await ai.models.generateContent({
+      model: MODEL,
+      contents: userMessage,
+      config: {
+        systemInstruction: SYSTEM_PROMPT,
+        responseMimeType: "application/json",
+        responseJsonSchema: OUTPUT_SCHEMA,
       },
-      // If the model declines, the API retries on a fallback model in the same call.
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      system: SYSTEM_PROMPT,
-      messages: [{ role: "user", content: userMessage }],
     });
 
-    if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") {
-      return json({ error: `Model stopped: ${response.stop_reason}` }, 502);
-    }
+    const text = response.text;
+    if (!text) return json({ error: "No model output" }, 502);
 
-    const text = response.content.find((b) => b.type === "text");
-    if (!text || text.type !== "text") return json({ error: "No model output" }, 502);
-
-    const parsed = JSON.parse(text.text) as { ranking: { id: string; reason: string }[] };
+    const parsed = JSON.parse(text) as { ranking: { id: string; reason: string }[] };
 
     // Keep only known ids, drop duplicates, and append anything the model missed.
     const known = new Set(input.lots.map((l) => l.id));
@@ -128,10 +122,9 @@ Deno.serve(async (req) => {
 
     return json({ ranking });
   } catch (error) {
-    if (error instanceof Anthropic.RateLimitError) {
-      return json({ error: "Rate limited" }, 429);
-    } else if (error instanceof Anthropic.APIError) {
-      return json({ error: `Claude API error ${error.status}` }, 502);
+    if (error instanceof ApiError) {
+      // 429 = free-tier rate limit reached; the app falls back to its formula.
+      return json({ error: `Gemini API error ${error.status}: ${error.message}` }, error.status === 429 ? 429 : 502);
     }
     return json({ error: String(error) }, 500);
   }
