@@ -46,15 +46,19 @@ class ReservationViewModel(application: Application) : AndroidViewModel(applicat
 
     fun joinWaitingQueue(userId: String, lot: ParkingLot) {
         viewModelScope.launch {
-            _state.value = _state.value.copy(isLoading = true)
-            val entry = repo.joinQueue(userId, lot.id ?: "")
-            _state.value = _state.value.copy(
-                isLoading = false,
-                queueEntry = entry,
-                queuePosition = entry.position,
-                slotReadyToClaim = false,
-                message = "You're #${entry.position} in the waiting queue for ${lot.name}."
-            )
+            _state.value = _state.value.copy(isLoading = true, message = null)
+            try {
+                val entry = repo.joinQueue(userId, lot.id ?: "")
+                _state.value = _state.value.copy(
+                    isLoading = false,
+                    queueEntry = entry,
+                    queuePosition = entry.position,
+                    slotReadyToClaim = false,
+                    message = "You're #${entry.position} in the waiting queue for ${lot.name}."
+                )
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(isLoading = false, message = e.message ?: "Couldn't join the queue.")
+            }
         }
     }
 
@@ -79,13 +83,21 @@ class ReservationViewModel(application: Application) : AndroidViewModel(applicat
     // Checks queue status every 10 seconds and flags if a slot opened up
     fun checkQueueOrReservation(userId: String, lotId: String) {
         viewModelScope.launch {
+            // A failed background poll (e.g. a brief network drop) must not
+            // crash the app; the next poll simply tries again.
+            runCatching { pollQueue(userId, lotId) }
+        }
+    }
+
+    private suspend fun pollQueue(userId: String, lotId: String) {
+        run {
             val activeRes = repo.getActiveReservation(userId)
             if (activeRes != null && activeRes.parkingLotId == lotId) {
                 _state.value = _state.value.copy(
                     slotReadyToClaim = true, // Triggers the visual pop-up card!
                     message = "A slot opened up! You can reserve right now."
                 )
-                return@launch
+                return
             }
 
             val queueList = repo.getQueueForLot(lotId)
@@ -104,15 +116,29 @@ class ReservationViewModel(application: Application) : AndroidViewModel(applicat
     fun cancelReservation() {
         val r = _state.value.reservation ?: return
         viewModelScope.launch {
-            repo.cancelReservation(r)
-            _state.value = _state.value.copy(reservation = null, message = "Reservation cancelled.")
+            _state.value = _state.value.copy(isLoading = true)
+            try {
+                repo.cancelReservation(r)
+                _state.value = _state.value.copy(isLoading = false, reservation = null, message = "Reservation cancelled.")
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(isLoading = false, message = e.message ?: "Couldn't cancel the reservation.")
+            }
         }
+    }
+
+    /** Called when the 20-minute hold runs out while the screen is open. */
+    fun onReservationExpired() {
+        if (_state.value.reservation == null) return
+        _state.value = _state.value.copy(
+            reservation = null,
+            message = "Your reservation expired and the slot was released."
+        )
     }
 
     fun checkActiveReservation(userId: String) {
         viewModelScope.launch {
-            val r = repo.getActiveReservation(userId)
-            _state.value = _state.value.copy(reservation = r)
+            runCatching { repo.getActiveReservation(userId) }
+                .onSuccess { _state.value = _state.value.copy(reservation = it) }
         }
     }
 }
