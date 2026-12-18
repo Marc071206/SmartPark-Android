@@ -1,6 +1,6 @@
 package com.example.smartpark.ui.screens.admin
 
-import com.example.smartpark.ui.components.AppHeader
+import com.example.smartpark.ui.components.*
 import com.example.smartpark.ui.theme.*
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -20,13 +20,16 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -35,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.example.smartpark.data.model.PaymentMethod
 import com.example.smartpark.data.model.PublicHoliday
-import com.example.smartpark.ui.components.PaymentMethodIcon
 import com.example.smartpark.ui.viewmodel.AdminTariffViewModel
 import com.example.smartpark.ui.viewmodel.HolidayDraft
 import com.example.smartpark.ui.viewmodel.PaymentMethodDraft
@@ -64,13 +66,13 @@ fun AdminTariffScreen(viewModel: AdminTariffViewModel) {
     Scaffold(
         containerColor = AppBackground,
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = { AppHeader(title = "Manage Tariffs", subtitle = "Admin · payment methods & holidays") }
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = { AppHeader(title = "Tariff settings", subtitle = "Admin · payment methods & holidays") }
     ) { padding ->
         if (state.isLoading) {
-            Box(Modifier.padding(padding).fillMaxSize()) {
-                CircularProgressIndicator(Modifier.align(Alignment.Center))
-            }
+            LoadingState(Modifier.padding(padding))
         } else {
+            val today = remember { LocalDate.now().toString() }
             LazyColumn(
                 modifier = Modifier
                     .padding(padding)
@@ -80,13 +82,15 @@ fun AdminTariffScreen(viewModel: AdminTariffViewModel) {
             ) {
                 item {
                     SectionHeader(
-                        title = "Payment Methods",
-                        subtitle = "Shown to users when they purchase a monthly pass.",
+                        icon = Icons.Filled.Payments,
+                        tint = BrandPrimary,
+                        title = "Payment methods",
+                        subtitle = "Shown to users when they buy a monthly pass",
                         onAdd = viewModel::openAddMethodForm
                     )
                 }
                 if (state.paymentMethods.isEmpty()) {
-                    item { Text("No payment methods yet — tap + to add one.", color = TextMuted, modifier = Modifier.padding(vertical = 8.dp)) }
+                    item { EmptyHint("No payment methods yet — tap + to add one.") }
                 } else {
                     items(state.paymentMethods.sortedBy { it.displayOrder }, key = { it.id ?: it.name }) { method ->
                         PaymentMethodRow(
@@ -98,21 +102,22 @@ fun AdminTariffScreen(viewModel: AdminTariffViewModel) {
                 }
 
                 item {
-                    Spacer(Modifier.height(8.dp))
-                    HorizontalDivider()
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(12.dp))
                     SectionHeader(
-                        title = "Public Holidays",
-                        subtitle = "Kuala Lumpur, Malaysia calendar — update yearly as new dates are gazetted.",
+                        icon = Icons.Filled.Event,
+                        tint = WarningAmber,
+                        title = "Public holidays",
+                        subtitle = "Kuala Lumpur calendar — update yearly as dates are gazetted",
                         onAdd = viewModel::openAddHolidayForm
                     )
                 }
                 if (state.holidays.isEmpty()) {
-                    item { Text("No public holidays yet — tap + to add one.", color = TextMuted, modifier = Modifier.padding(vertical = 8.dp)) }
+                    item { EmptyHint("No public holidays yet — tap + to add one.") }
                 } else {
                     items(state.holidays.sortedBy { it.date }, key = { it.id ?: it.date }) { holiday ->
                         HolidayRow(
                             holiday = holiday,
+                            isPast = holiday.date < today,
                             onEdit = { holiday.id?.let(viewModel::openEditHolidayForm) },
                             onDelete = { holiday.id?.let(viewModel::requestDeleteHoliday) }
                         )
@@ -137,13 +142,16 @@ fun AdminTariffScreen(viewModel: AdminTariffViewModel) {
     state.deletingMethod?.let { method ->
         AlertDialog(
             onDismissRequest = viewModel::cancelDeleteMethod,
+            containerColor = CardSurface,
+            shape = MaterialTheme.shapes.extraLarge,
+            icon = { IconBadge(Icons.Filled.Delete, StatusFull) },
             title = { Text("Delete payment method?") },
             text = { Text("This removes \"${method.name}\" and any saved user details for it. This cannot be undone.") },
             confirmButton = {
                 TextButton(
                     enabled = !state.isSaving,
                     onClick = { method.id?.let(viewModel::deleteMethod) }
-                ) { Text(if (state.isSaving) "Deleting…" else "Delete", color = MaterialTheme.colorScheme.error) }
+                ) { Text(if (state.isSaving) "Deleting…" else "Delete", color = StatusFull) }
             },
             dismissButton = { TextButton(onClick = viewModel::cancelDeleteMethod) { Text("Cancel") } }
         )
@@ -168,13 +176,16 @@ fun AdminTariffScreen(viewModel: AdminTariffViewModel) {
     state.deletingHoliday?.let { holiday ->
         AlertDialog(
             onDismissRequest = viewModel::cancelDeleteHoliday,
+            containerColor = CardSurface,
+            shape = MaterialTheme.shapes.extraLarge,
+            icon = { IconBadge(Icons.Filled.Delete, StatusFull) },
             title = { Text("Delete public holiday?") },
             text = { Text("This permanently removes \"${holiday.name}\" (${holiday.date}).") },
             confirmButton = {
                 TextButton(
                     enabled = !state.isSaving,
                     onClick = { holiday.id?.let(viewModel::deleteHoliday) }
-                ) { Text(if (state.isSaving) "Deleting…" else "Delete", color = MaterialTheme.colorScheme.error) }
+                ) { Text(if (state.isSaving) "Deleting…" else "Delete", color = StatusFull) }
             },
             dismissButton = { TextButton(onClick = viewModel::cancelDeleteHoliday) { Text("Cancel") } }
         )
@@ -182,60 +193,78 @@ fun AdminTariffScreen(viewModel: AdminTariffViewModel) {
 }
 
 @Composable
-private fun SectionHeader(title: String, subtitle: String, onAdd: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+private fun SectionHeader(icon: ImageVector, tint: Color, title: String, subtitle: String, onAdd: () -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        IconBadge(icon, tint, size = 36.dp)
+        Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(title, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = TextMuted)
         }
-        FilledIconButton(onClick = onAdd) { Icon(Icons.Filled.Add, contentDescription = "Add") }
+        FilledIconButton(
+            onClick = onAdd,
+            colors = IconButtonDefaults.filledIconButtonColors(containerColor = BrandPrimary)
+        ) { Icon(Icons.Filled.Add, contentDescription = "Add $title") }
     }
+}
+
+@Composable
+private fun EmptyHint(text: String) {
+    AppCard { Text(text, color = TextMuted, style = MaterialTheme.typography.bodyMedium) }
+}
+
+@Composable
+private fun RowActions(onEdit: () -> Unit, onDelete: () -> Unit) {
+    IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, contentDescription = "Edit", tint = BrandPrimary) }
+    IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, contentDescription = "Delete", tint = StatusFull) }
 }
 
 @Composable
 private fun PaymentMethodRow(method: PaymentMethod, onEdit: () -> Unit, onDelete: () -> Unit) {
-    ElevatedCard(Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .padding(12.dp)
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            PaymentMethodIcon(method, size = 36.dp)
+    AppCard(onClick = onEdit, contentPadding = PaddingValues(start = 14.dp, top = 12.dp, end = 4.dp, bottom = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PaymentMethodIcon(method, size = 40.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(method.name, fontWeight = FontWeight.Medium)
-                Text(
-                    "${method.type} · order ${method.displayOrder}" + if (!method.isActive) " · hidden from users" else "",
-                    style = MaterialTheme.typography.bodySmall, color = TextMuted
-                )
+                Text(method.name, style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                Spacer(Modifier.height(4.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    StatusPill(method.type.uppercase(), BrandPrimary)
+                    if (method.isActive) StatusPill("Visible", StatusAvailable, StatusAvailableBg)
+                    else StatusPill("Hidden", TextMuted, DividerColor)
+                }
             }
-            IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, contentDescription = "Edit") }
-            IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, contentDescription = "Delete") }
+            RowActions(onEdit, onDelete)
         }
     }
 }
 
 @Composable
-private fun HolidayRow(holiday: PublicHoliday, onEdit: () -> Unit, onDelete: () -> Unit) {
-    ElevatedCard(Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .padding(12.dp)
-                .fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(holiday.name, fontWeight = FontWeight.Medium)
-                Text(formatDisplayDate(holiday.date), style = MaterialTheme.typography.bodySmall, color = TextMuted)
+private fun HolidayRow(holiday: PublicHoliday, isPast: Boolean, onEdit: () -> Unit, onDelete: () -> Unit) {
+    val date = remember(holiday.date) { runCatching { LocalDate.parse(holiday.date) }.getOrNull() }
+    val accent = if (isPast) TextMuted else WarningAmber
+    AppCard(onClick = onEdit, contentPadding = PaddingValues(start = 14.dp, top = 12.dp, end = 4.dp, bottom = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Surface(color = accent.copy(alpha = 0.12f), shape = MaterialTheme.shapes.small) {
+                Column(
+                    Modifier
+                        .width(48.dp)
+                        .padding(vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(date?.format(DateTimeFormatter.ofPattern("MMM"))?.uppercase() ?: "—", style = MaterialTheme.typography.labelSmall, color = accent)
+                    Text(date?.dayOfMonth?.toString() ?: "?", style = MaterialTheme.typography.titleMedium, color = accent)
+                }
             }
-            IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, contentDescription = "Edit") }
-            IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, contentDescription = "Delete") }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(holiday.name, style = MaterialTheme.typography.titleSmall, color = if (isPast) TextMuted else TextPrimary)
+                Text(
+                    formatDisplayDate(holiday.date) + if (isPast) " · past" else "",
+                    style = MaterialTheme.typography.bodySmall, color = TextMuted
+                )
+            }
+            RowActions(onEdit, onDelete)
         }
     }
 }
@@ -267,7 +296,9 @@ private fun PaymentMethodFormDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (editingMethodId == null) "Add Payment Method" else "Edit Payment Method") },
+        containerColor = CardSurface,
+        shape = MaterialTheme.shapes.extraLarge,
+        title = { Text(if (editingMethodId == null) "Add payment method" else "Edit payment method") },
         text = {
             Column(
                 modifier = Modifier
@@ -285,13 +316,13 @@ private fun PaymentMethodFormDialog(
                             contentScale = ContentScale.Fit,
                             modifier = Modifier
                                 .size(56.dp)
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(MaterialTheme.shapes.small)
                         )
                     } else {
                         Box(
                             modifier = Modifier
                                 .size(56.dp)
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(MaterialTheme.shapes.small)
                                 .background(DividerColor),
                             contentAlignment = Alignment.Center
                         ) {
@@ -351,7 +382,7 @@ private fun PaymentMethodFormDialog(
         },
         confirmButton = {
             TextButton(enabled = isValid && !isSaving, onClick = onSubmit) {
-                Text(if (isSaving) "Saving…" else "Save")
+                Text(if (isSaving) "Saving…" else "Save", fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
@@ -398,7 +429,9 @@ private fun HolidayFormDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (editingHolidayId == null) "Add Public Holiday" else "Edit Public Holiday") },
+        containerColor = CardSurface,
+        shape = MaterialTheme.shapes.extraLarge,
+        title = { Text(if (editingHolidayId == null) "Add public holiday" else "Edit public holiday") },
         text = {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 // The whole field opens the picker, not just the little icon.
@@ -437,7 +470,7 @@ private fun HolidayFormDialog(
         },
         confirmButton = {
             TextButton(enabled = isValid && !isSaving, onClick = onSubmit) {
-                Text(if (isSaving) "Saving…" else "Save")
+                Text(if (isSaving) "Saving…" else "Save", fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
