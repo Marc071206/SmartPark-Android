@@ -1,8 +1,12 @@
 package com.example.smartpark.data.repository
 
 import android.util.Log
+import com.example.smartpark.data.model.MonthlyPass
 import com.example.smartpark.data.model.ParkingLotWithDistance
+import com.example.smartpark.data.model.PublicHoliday
+import com.example.smartpark.data.model.SpecialPlan
 import com.example.smartpark.data.model.User
+import com.example.smartpark.data.model.ZoneTariff
 import com.example.smartpark.data.remote.SupabaseClient
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Columns
@@ -116,51 +120,75 @@ class AiRecommendationRepository(
         }
     }
 
+    /** Tariff data needed to price every lot; fetched once and reused for a few minutes. */
+    private class FeeInputs(
+        val key: String,
+        val fetchedAtMs: Long,
+        val tariffs: List<ZoneTariff>,
+        val holiday: PublicHoliday?,
+        val passByZone: Map<String, MonthlyPass?>,
+        val planByZone: Map<String, SpecialPlan?>
+    )
+
+    private var feeInputs: FeeInputs? = null
+
     /**
-     * Fetches zone tariffs / today's holiday ONCE, and monthly-pass / special-plan
-     * eligibility once PER DISTINCT ZONE (in parallel), then computes every
-     * lot's fee locally with no further network calls.
+     * Prices every lot for the planned duration. The tariff / holiday /
+     * monthly-pass / special-plan lookups (several network round trips) are
+     * cached for [FEE_CACHE_MS], so switching back to "AI recommended" or
+     * moving the duration slider re-prices the lots locally and instantly.
      */
     private suspend fun calculateFees(
         lots: List<ParkingLotWithDistance>,
         user: User,
         plannedHours: Double
-    ): List<ParkingLotWithDistance> = coroutineScope {
+    ): List<ParkingLotWithDistance> {
         val now = LocalDateTime.now()
         val endTime = now.plusMinutes((plannedHours * 60).toLong())
-        val userId = user.id ?: ""
+        val inputs = loadFeeInputs(user, lots.map { it.lot.zone }.distinct().sorted(), now)
 
-        val tariffsDeferred = async { tariffRepository.getZoneTariffs() }
-        val holidayDeferred = async { tariffRepository.isPublicHoliday(now.toLocalDate()) }
-
-        val zones = lots.map { it.lot.zone }.distinct()
-        val passByZoneDeferred = zones.associateWith { zone ->
-            async { tariffRepository.getActiveMonthlyPass(userId, zone) }
-        }
-        val planByZoneDeferred = zones.associateWith { zone ->
-            async { tariffRepository.getSpecialPlanFor(user, zone) }
-        }
-
-        val tariffs = tariffsDeferred.await()
-        val holiday = holidayDeferred.await()
-        val passByZone = passByZoneDeferred.mapValues { it.value.await() }
-        val planByZone = planByZoneDeferred.mapValues { it.value.await() }
-
-        lots.map { item ->
-            val tariff = tariffs.firstOrNull { it.zone == item.lot.zone }
-                ?: tariffs.firstOrNull()
+        return lots.map { item ->
+            val tariff = inputs.tariffs.firstOrNull { it.zone == item.lot.zone }
+                ?: inputs.tariffs.firstOrNull()
                 ?: return@map item
             val breakdown = tariffRepository.calculateFeeFast(
                 zone = item.lot.zone,
                 startTime = now,
                 endTime = endTime,
                 tariff = tariff,
-                holiday = holiday,
-                monthlyPass = passByZone[item.lot.zone],
-                plan = planByZone[item.lot.zone]
+                holiday = inputs.holiday,
+                monthlyPass = inputs.passByZone[item.lot.zone],
+                plan = inputs.planByZone[item.lot.zone]
             )
             item.copy(estimatedFeeForPlan = breakdown.amount)
         }
+    }
+
+    private suspend fun loadFeeInputs(user: User, zones: List<String>, now: LocalDateTime): FeeInputs {
+        val userId = user.id ?: ""
+        val key = "$userId|${user.userType}|${now.toLocalDate()}|$zones"
+        feeInputs?.let {
+            if (it.key == key && System.currentTimeMillis() - it.fetchedAtMs < FEE_CACHE_MS) return it
+        }
+
+        return coroutineScope {
+            val tariffsDeferred = async { tariffRepository.getZoneTariffs() }
+            val holidayDeferred = async { tariffRepository.isPublicHoliday(now.toLocalDate()) }
+            val passByZoneDeferred = zones.associateWith { zone ->
+                async { tariffRepository.getActiveMonthlyPass(userId, zone) }
+            }
+            val planByZoneDeferred = zones.associateWith { zone ->
+                async { tariffRepository.getSpecialPlanFor(user, zone) }
+            }
+            FeeInputs(
+                key = key,
+                fetchedAtMs = System.currentTimeMillis(),
+                tariffs = tariffsDeferred.await(),
+                holiday = holidayDeferred.await(),
+                passByZone = passByZoneDeferred.mapValues { it.value.await() },
+                planByZone = planByZoneDeferred.mapValues { it.value.await() }
+            )
+        }.also { feeInputs = it }
     }
 
     /** Returns null when the AI could not produce a ranking in time. */
@@ -252,5 +280,6 @@ class AiRecommendationRepository(
     private companion object {
         const val TAG = "AiRecommendation"
         const val AI_TIMEOUT_MS = 15_000L
+        const val FEE_CACHE_MS = 5 * 60_000L
     }
 }
