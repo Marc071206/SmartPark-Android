@@ -1,29 +1,27 @@
 package com.example.smartpark.ui.screens.history
 
-import com.example.smartpark.ui.components.AppHeader
-import com.example.smartpark.ui.theme.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Login
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.smartpark.data.model.ParkingSession
+import com.example.smartpark.ui.components.*
+import com.example.smartpark.ui.theme.*
 import com.example.smartpark.ui.viewmodel.SessionViewModel
 import com.example.smartpark.util.DateUtils
 
-
-/** Full details for a single history entry, with the option to delete it. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Receipt-style details for a single history entry, with pay / delete actions. */
 @Composable
 fun HistoryDetailScreen(
     session: ParkingSession,
@@ -33,165 +31,100 @@ fun HistoryDetailScreen(
     onPayNow: () -> Unit = {}
 ) {
     var showConfirmDialog by rememberSaveable { mutableStateOf(false) }
-    var showSuccessDialog by rememberSaveable { mutableStateOf(false) }
     val isUnpaid = session.status == "active"
 
     val state by viewModel.state.collectAsState()
     val lot = state.lotsById[session.parkingLotId]
-    val snackbarHostState = remember { SnackbarHostState() }
-
-    LaunchedEffect(state.error) {
-        val message = state.error ?: return@LaunchedEffect
-        snackbarHostState.showSnackbar(message)
-    }
+    val parkedMinutes = session.durationMinutes?.toLong()
+        ?: session.endTime?.let { DateUtils.minutesBetween(session.startTime, it) }
 
     if (showConfirmDialog) {
         AlertDialog(
             onDismissRequest = { showConfirmDialog = false },
-            title = { Text("Delete history") },
-            text = { Text("Are you sure you want to delete this history?") },
+            icon = { Icon(Icons.Filled.DeleteOutline, null, tint = StatusFull) },
+            title = { Text("Delete this record?") },
+            text = { Text("This parking record will be removed from your history. This can't be undone.") },
             confirmButton = {
                 TextButton(onClick = {
                     showConfirmDialog = false
-                    viewModel.deleteSelectedHistorySession { success ->
-                        if (success) showSuccessDialog = true
-                    }
+                    // Go straight back once deleted — no extra "deleted" dialog to dismiss.
+                    viewModel.deleteSelectedHistorySession { success -> if (success) onDeleted() }
                 }) {
                     Text("Delete", color = StatusFull)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showConfirmDialog = false }) {
-                    Text("Cancel")
-                }
-            }
+                TextButton(onClick = { showConfirmDialog = false }) { Text("Cancel") }
+            },
+            containerColor = CardSurface
         )
     }
 
-    if (showSuccessDialog) {
-        AlertDialog(
-            onDismissRequest = { },
-            title = { Text("Delete successfully") },
-            confirmButton = {
-                TextButton(onClick = {
-                    showSuccessDialog = false
-                    onDeleted()
-                }) {
-                    Text("OK")
-                }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(AppBackground)
+    ) {
+        AppHeader(title = lot?.name ?: "Parking session", subtitle = "Session details", onBack = onBack) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                StatusPill("Zone ${lot?.zone ?: "-"} · Bay ${session.lotNumber}", Color.White, Color.White.copy(alpha = 0.18f))
+                Spacer(Modifier.width(8.dp))
+                if (isUnpaid) StatusPill("Unpaid", Color.White, StatusFull.copy(alpha = 0.6f))
+                else StatusPill("Paid", Color.White, StatusAvailable.copy(alpha = 0.6f), icon = Icons.Filled.Check)
             }
-        )
-    }
-
-    Scaffold(
-        containerColor = AppBackground,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            AppHeader(title = "Session Details", onBack = onBack)
         }
-    ) { padding ->
+
         Column(
             Modifier
-                .padding(padding)
-                .fillMaxSize()
-                .background(AppBackground)
+                .weight(1f)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            ElevatedCard(
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    Modifier.padding(20.dp).fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Surface(
-                        color = BrandPrimaryContainer,
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Text(
-                            lot?.name ?: "Parking lot",
-                            color = BrandPrimary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                        )
+            // Amount
+            AppCard {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(if (isUnpaid) "Amount due" else "Amount paid", style = MaterialTheme.typography.labelMedium, color = TextMuted)
+                    Text(
+                        formatRm(session.fee ?: 0.0),
+                        style = MaterialTheme.typography.displaySmall,
+                        color = if (isUnpaid) StatusFull else BrandPrimary
+                    )
+                    if (isUnpaid) {
+                        Text("Final amount is calculated when you pay", style = MaterialTheme.typography.bodySmall, color = TextMuted)
                     }
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        "Zone ${lot?.zone ?: "-"} · Bay ${session.lotNumber}",
-                        color = TextMuted,
-                        fontSize = 12.sp
-                    )
-
-                    Spacer(Modifier.height(24.dp))
-                    Text(
-                        "Started: ${DateUtils.formatHistoryTimestamp(session.startTime)}",
-                        fontSize = 14.sp,
-                        color = TextSecondary
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        "End Time: ${session.endTime?.let { DateUtils.formatHistoryTimestamp(it) } ?: "-"}",
-                        fontSize = 14.sp,
-                        color = TextSecondary
-                    )
-
-                    Spacer(Modifier.height(20.dp))
-                    Text("Time Parked", fontSize = 13.sp, color = TextMuted)
-                    Spacer(Modifier.height(4.dp))
-                    val parkedMinutes = session.durationMinutes?.toLong()
-                        ?: session.endTime?.let { DateUtils.minutesBetween(session.startTime, it) }
-                    Text(
-                        parkedMinutes?.let { DateUtils.minutesToHoursMinutes(it) } ?: "-",
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = BrandPrimary
-                    )
-
-                    Spacer(Modifier.height(20.dp))
-                    Text("Fee paid", fontSize = 13.sp, color = TextMuted)
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        "RM%.2f".format(session.fee ?: 0.0),
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = BrandPrimary
-                    )
                 }
             }
 
-            Spacer(Modifier.height(32.dp))
-
-            if (isUnpaid) {
-                Button(
-                    onClick = onPayNow,
-                    colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Pay Now")
-                }
-            } else {
-                Button(
-                    onClick = { showConfirmDialog = true },
-                    enabled = !state.isLoading,
-                    colors = ButtonDefaults.buttonColors(containerColor = StatusFull),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(if (state.isLoading) "Deleting…" else "Delete this history")
-                }
+            // Receipt lines
+            AppCard {
+                SectionTitle("Details")
+                InfoRow("Started", DateUtils.formatHistoryTimestamp(session.startTime), Icons.AutoMirrored.Filled.Login)
+                InfoRow("Ended", session.endTime?.let { DateUtils.formatHistoryTimestamp(it) } ?: "Still parked", Icons.AutoMirrored.Filled.Logout)
+                InfoRow("Time parked", parkedMinutes?.let { DateUtils.minutesToHoursMinutes(it) } ?: "—", Icons.Filled.Timer)
+                InfoRow("Bay", session.lotNumber, Icons.Filled.LocalParking)
+                if (session.usedMonthlyPass) InfoRow("Monthly pass", "Used", Icons.Filled.CardMembership, StatusAvailable)
+                if (session.isHoliday) InfoRow("Public holiday rate", "Applied", Icons.Filled.Celebration, StatusAvailable)
+                session.specialPlanApplied?.let { InfoRow("Discount", it, Icons.Filled.Sell, StatusAvailable) }
             }
 
-            Spacer(Modifier.height(12.dp))
+            state.error?.let { MessageBanner(it, StatusFull, Icons.Filled.ErrorOutline) }
+        }
 
-            OutlinedButton(
-                onClick = onBack,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Back")
+        // Actions pinned to the bottom
+        Surface(color = CardSurface, shadowElevation = 8.dp) {
+            Column(Modifier.padding(16.dp)) {
+                if (isUnpaid) {
+                    PrimaryButton("Pay now", onPayNow, icon = Icons.Filled.Payment, loading = state.isLoading)
+                } else {
+                    SecondaryButton(
+                        if (state.isLoading) "Deleting…" else "Delete this record",
+                        { showConfirmDialog = true },
+                        icon = Icons.Filled.DeleteOutline,
+                        enabled = !state.isLoading,
+                        contentColor = StatusFull
+                    )
+                }
             }
         }
     }
