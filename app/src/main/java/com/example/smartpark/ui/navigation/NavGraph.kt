@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LocalParking
-import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -22,6 +21,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import com.example.smartpark.ui.theme.*
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -63,7 +63,12 @@ import com.example.smartpark.ui.viewmodel.HomeViewModel
 import com.example.smartpark.ui.viewmodel.ReservationViewModel
 import com.example.smartpark.ui.viewmodel.SessionViewModel
 import com.example.smartpark.ui.viewmodel.TariffViewModel
-import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.EventAvailable
+import androidx.compose.material.icons.filled.Sell
+import androidx.compose.material.icons.outlined.EventAvailable
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.LocalParking
+import androidx.compose.material.icons.outlined.Sell
 
 private object Routes {
     const val LOGIN = "login"
@@ -79,19 +84,19 @@ private object Routes {
     const val ADMIN_HISTORY = "admin_history"
 }
 
-private data class BottomTab(val route: String, val label: String, val icon: ImageVector)
+private data class BottomTab(val route: String, val label: String, val icon: ImageVector, val unselectedIcon: ImageVector)
 
 private val USER_BOTTOM_TABS = listOf(
-    BottomTab(Routes.HOME, "Parking", Icons.Filled.LocalParking),
-    BottomTab(Routes.RESERVATION, "Bookings", Icons.Filled.DateRange),
-    BottomTab(Routes.HISTORY, "History", Icons.Filled.History),
-    BottomTab(Routes.TARIFFS, "Tariffs", Icons.Filled.Payments)
+    BottomTab(Routes.HOME, "Parking", Icons.Filled.LocalParking, Icons.Outlined.LocalParking),
+    BottomTab(Routes.RESERVATION, "Bookings", Icons.Filled.EventAvailable, Icons.Outlined.EventAvailable),
+    BottomTab(Routes.HISTORY, "History", Icons.Filled.History, Icons.Outlined.History),
+    BottomTab(Routes.TARIFFS, "Tariffs", Icons.Filled.Sell, Icons.Outlined.Sell)
 )
 
 private val ADMIN_BOTTOM_TABS = listOf(
-    BottomTab(Routes.HOME, "Parking Lots", Icons.Filled.LocalParking),
-    BottomTab(Routes.ADMIN_HISTORY, "History", Icons.Filled.History),
-    BottomTab(Routes.ADMIN_TARIFFS, "Tariffs", Icons.Filled.Payments)
+    BottomTab(Routes.HOME, "Lots", Icons.Filled.LocalParking, Icons.Outlined.LocalParking),
+    BottomTab(Routes.ADMIN_HISTORY, "History", Icons.Filled.History, Icons.Outlined.History),
+    BottomTab(Routes.ADMIN_TARIFFS, "Tariffs", Icons.Filled.Sell, Icons.Outlined.Sell)
 )
 
 @Composable
@@ -147,13 +152,21 @@ fun SmartParkNavGraph() {
 
     Row(Modifier.fillMaxSize()) {
         if (isLandscape && showNavigation) {
-            NavigationRail(modifier = Modifier.fillMaxHeight()) {
+            NavigationRail(modifier = Modifier.fillMaxHeight(), containerColor = CardSurface) {
                 bottomTabs.forEach { tab ->
+                    val selected = currentRoute == tab.route
                     NavigationRailItem(
-                        selected = currentRoute == tab.route,
+                        selected = selected,
                         onClick = { onTabSelected(tab.route) },
-                        icon = { Icon(tab.icon, contentDescription = tab.label) },
-                        label = { Text(tab.label) }
+                        icon = { Icon(if (selected) tab.icon else tab.unselectedIcon, contentDescription = tab.label) },
+                        label = { Text(tab.label) },
+                        colors = NavigationRailItemDefaults.colors(
+                            selectedIconColor = BrandPrimary,
+                            selectedTextColor = BrandPrimary,
+                            indicatorColor = BrandPrimaryContainer,
+                            unselectedIconColor = TextMuted,
+                            unselectedTextColor = TextMuted
+                        )
                     )
                 }
             }
@@ -165,10 +178,11 @@ fun SmartParkNavGraph() {
                 if (!isLandscape && showNavigation) {
                     NavigationBar(containerColor = CardSurface, tonalElevation = 0.dp) {
                         bottomTabs.forEach { tab ->
+                            val selected = currentRoute == tab.route
                             NavigationBarItem(
-                                selected = currentRoute == tab.route,
+                                selected = selected,
                                 onClick = { onTabSelected(tab.route) },
-                                icon = { Icon(tab.icon, contentDescription = tab.label) },
+                                icon = { Icon(if (selected) tab.icon else tab.unselectedIcon, contentDescription = tab.label) },
                                 label = { Text(tab.label) },
                                 colors = NavigationBarItemDefaults.colors(
                                     selectedIconColor = BrandPrimary,
