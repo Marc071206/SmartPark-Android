@@ -8,6 +8,26 @@ object DateUtils {
     private val displayFormatter = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm")
     private val historyFormatter = DateTimeFormatter.ofPattern("yyyy-M-d, HH:mm")
 
+    /** Parses a stored timestamp as local wall-clock time (the app writes local times). */
+    fun parseLocal(iso: String): LocalDateTime? = try {
+        LocalDateTime.parse(iso, DateTimeFormatter.ISO_DATE_TIME)
+    } catch (e: Exception) {
+        null
+    }
+
+    /** "HH:mm" for a stored timestamp, or the raw string if it can't be parsed. */
+    fun formatTime(iso: String): String =
+        parseLocal(iso)?.format(DateTimeFormatter.ofPattern("HH:mm")) ?: iso
+
+    /** Seconds as "mm:ss" (or "h:mm:ss" past an hour), for countdowns and timers. */
+    fun formatClock(totalSeconds: Long): String {
+        val s = totalSeconds.coerceAtLeast(0)
+        val h = s / 3600
+        val m = (s % 3600) / 60
+        val sec = s % 60
+        return if (h > 0) "%d:%02d:%02d".format(h, m, sec) else "%02d:%02d".format(m, sec)
+    }
+
     fun formatForDisplay(iso: String): String = try {
         LocalDateTime.parse(iso, DateTimeFormatter.ISO_DATE_TIME).format(displayFormatter)
     } catch (e: Exception) {

@@ -1,19 +1,16 @@
 package com.example.smartpark.ui.screens.auth
 
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.LocalParking
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.example.smartpark.ui.theme.TextMuted
 import com.example.smartpark.ui.viewmodel.AuthUiState
 import com.example.smartpark.ui.viewmodel.AuthViewModel
 
@@ -33,66 +30,40 @@ fun LoginScreen(
         if (state is AuthUiState.LoggedIn) onLoginSuccess()
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+    AuthScaffold(
+        title = "Welcome back",
+        subtitle = "Log in to find and reserve parking · SDG 11"
     ) {
-        Icon(Icons.Filled.LocalParking, contentDescription = null, modifier = Modifier.size(64.dp))
-        Spacer(Modifier.height(8.dp))
-        Text("Smart Parking", style = MaterialTheme.typography.headlineMedium)
-        Text("SDG 11 · Sustainable Cities & Communities", style = MaterialTheme.typography.bodySmall)
-        Spacer(Modifier.height(32.dp))
+        Text("Log in", style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(16.dp))
 
-        OutlinedTextField(
-            value = username,
-            onValueChange = { username = it },
-            label = { Text("Username") },
-            modifier = Modifier.fillMaxWidth()
-        )
+        AuthTextField(username, { username = it }, "Username", Icons.Filled.Person)
         Spacer(Modifier.height(12.dp))
-        OutlinedTextField(
-            value = password,
-            onValueChange = { password = it },
-            label = { Text("Password") },
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            modifier = Modifier.fillMaxWidth()
-        )
+        AuthTextField(password, { password = it }, "Password", Icons.Filled.Lock, isPassword = true)
         Spacer(Modifier.height(20.dp))
 
         if (state is AuthUiState.Error) {
-            Text(
-                (state as AuthUiState.Error).message,
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall
-            )
-            Spacer(Modifier.height(8.dp))
+            AuthError((state as AuthUiState.Error).message)
+            Spacer(Modifier.height(12.dp))
         }
 
-        Button(
-            // Login has no email field to format-check — username/password
-            // just need to be non-empty, which the `enabled` check below
-            // already guarantees. Trimming avoids a stray leading/trailing
-            // space silently causing "user not found".
-            onClick = { viewModel.login(username.trim(), password) },
-            enabled = username.isNotBlank() && password.isNotBlank() && state !is AuthUiState.Loading,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
+        // Login has no email field to format-check — username/password just
+        // need to be non-empty. Trimming avoids a stray leading/trailing space
+        // silently causing "user not found".
+        AuthButton(
+            text = "Log in",
+            loading = state is AuthUiState.Loading,
+            enabled = username.isNotBlank() && password.isNotBlank() && state !is AuthUiState.Loading
+        ) { viewModel.login(username.trim(), password) }
+
+        Spacer(Modifier.height(8.dp))
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            if (state is AuthUiState.Loading) {
-                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-            } else {
-                Text("Log In")
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        TextButton(onClick = onNavigateToRegister) {
-            Text("Don't have an account? Register")
+            Text("Don't have an account?", color = TextMuted, style = MaterialTheme.typography.bodyMedium)
+            TextButton(onClick = onNavigateToRegister) { Text("Register") }
         }
     }
 }

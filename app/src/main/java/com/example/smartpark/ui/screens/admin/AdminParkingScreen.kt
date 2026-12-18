@@ -1,5 +1,7 @@
 package com.example.smartpark.ui.screens.admin
 
+import com.example.smartpark.ui.theme.*
+import com.example.smartpark.ui.components.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -10,13 +12,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.LocalParking
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -46,21 +52,24 @@ fun AdminParkingScreen(
     }
 
     Scaffold(
+        containerColor = AppBackground,
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = { Text("Manage Parking Lots") },
-                actions = {
-                    IconButton(onClick = onLogout) {
-                        Icon(Icons.Filled.Logout, contentDescription = "Logout")
-                    }
-                }
+            AppHeader(
+                title = "Parking lots",
+                subtitle = "Admin · ${state.lots.size} lots · ${state.lots.sumOf { it.availableSlots }}/${state.lots.sumOf { it.totalSlots }} slots free",
+                actions = { HeaderAction(Icons.AutoMirrored.Filled.Logout, "Log out", onLogout) }
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { viewModel.openAddForm() }) {
-                Icon(Icons.Filled.Add, contentDescription = "Add parking lot")
-            }
+            ExtendedFloatingActionButton(
+                onClick = { viewModel.openAddForm() },
+                containerColor = BrandPrimary,
+                contentColor = Color.White,
+                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                text = { Text("Add lot") }
+            )
         }
     ) { padding ->
         Box(
@@ -69,14 +78,18 @@ fun AdminParkingScreen(
                 .fillMaxSize()
         ) {
             when {
-                state.isLoading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                state.lots.isEmpty() -> Text(
-                    "No parking lots yet — tap + to add one.",
-                    modifier = Modifier.align(Alignment.Center)
+                state.isLoading -> LoadingState()
+                state.lots.isEmpty() -> EmptyState(
+                    icon = Icons.Filled.LocalParking,
+                    title = "No parking lots yet",
+                    message = "Add your first parking lot to make it visible to drivers.",
+                    actionLabel = "Add lot",
+                    onAction = { viewModel.openAddForm() }
                 )
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
+                    // Bottom padding keeps the last card clear of the floating button.
+                    contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(state.lots, key = { it.id ?: it.name }) { lot ->
@@ -117,6 +130,9 @@ fun AdminParkingScreen(
     state.deletingLot?.let { lot ->
         AlertDialog(
             onDismissRequest = { viewModel.cancelDelete() },
+            containerColor = CardSurface,
+            shape = MaterialTheme.shapes.extraLarge,
+            icon = { IconBadge(Icons.Filled.Delete, StatusFull) },
             title = { Text("Delete parking lot?") },
             text = { Text("This will permanently remove \"${lot.name}\". This cannot be undone.") },
             confirmButton = {
@@ -124,7 +140,7 @@ fun AdminParkingScreen(
                     enabled = !state.isSaving,
                     onClick = { viewModel.deleteLot(lot) }
                 ) {
-                    Text(if (state.isSaving) "Deleting…" else "Delete", color = MaterialTheme.colorScheme.error)
+                    Text(if (state.isSaving) "Deleting…" else "Delete", color = StatusFull)
                 }
             },
             dismissButton = {
@@ -140,24 +156,28 @@ private fun ParkingLotCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
-    ElevatedCard(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier
-                .padding(16.dp)
-                .fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+    val (statusColor, statusBg, statusLabel) = availabilityStatus(lot.availableSlots, lot.totalSlots)
+    AppCard(onClick = onEdit, contentPadding = PaddingValues(start = 16.dp, top = 14.dp, end = 4.dp, bottom = 14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ZoneBadge(lot.zone)
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(lot.name, style = MaterialTheme.typography.titleMedium)
-                Text("Zone ${lot.zone} · ${lot.availableSlots}/${lot.totalSlots} slots available")
-                Text(
-                    if (lot.is24Hours) "Open 24 hours" else "${lot.openingTime} – ${lot.closingTime}",
-                    style = MaterialTheme.typography.bodySmall
-                )
+                Text(lot.name, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                Spacer(Modifier.height(2.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Schedule, null, tint = TextMuted, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        if (lot.is24Hours) "Open 24 hours" else "${lot.openingTime} – ${lot.closingTime}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextMuted
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                StatusPill("$statusLabel · ${lot.availableSlots}/${lot.totalSlots}", statusColor, statusBg)
             }
-            IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, contentDescription = "Edit") }
-            IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, contentDescription = "Delete") }
+            IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, contentDescription = "Edit", tint = BrandPrimary) }
+            IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, contentDescription = "Delete", tint = StatusFull) }
         }
     }
 }
@@ -280,7 +300,10 @@ private fun ParkingLotFormDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (editingLotId == null) "Add Parking Lot" else "Edit Parking Lot") },
+        containerColor = CardSurface,
+        shape = MaterialTheme.shapes.extraLarge,
+        icon = { IconBadge(if (editingLotId == null) Icons.Filled.Add else Icons.Filled.Edit, BrandPrimary) },
+        title = { Text(if (editingLotId == null) "Add parking lot" else "Edit parking lot") },
         text = {
             // Scrollable + height-capped so the form never gets clipped or pushed
             // off-screen in landscape, where the available vertical space is much
@@ -422,7 +445,7 @@ private fun ParkingLotFormDialog(
                         )
                     )
                 }
-            ) { Text(if (isSaving) "Saving…" else "Save") }
+            ) { Text(if (isSaving) "Saving…" else "Save", fontWeight = FontWeight.SemiBold) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )

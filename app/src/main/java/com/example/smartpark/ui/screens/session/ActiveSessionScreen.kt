@@ -1,5 +1,7 @@
 package com.example.smartpark.ui.screens.session
 
+import com.example.smartpark.ui.components.*
+import com.example.smartpark.ui.theme.*
 import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -33,9 +35,6 @@ import com.example.smartpark.ui.viewmodel.sanitizeAccountNumberInput
 import com.example.smartpark.ui.viewmodel.validatePaymentDetail
 import com.example.smartpark.util.DateUtils
 
-private val PurplePrimary = Color(0xFF673AB7)
-private val PurpleContainer = Color(0xFFEDE7F6)
-private val TealAccent = Color(0xFF009688)
 
 @Composable
 fun ActiveSessionScreen(
@@ -73,108 +72,124 @@ fun ActiveSessionScreen(
         }
     }
 
+    val session = state.session
+
     Column(
         Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .background(AppBackground)
     ) {
-        val session = state.session
+        AppHeader(
+            title = session?.lotNumber?.let { "Parked at $it" } ?: "Parking session",
+            subtitle = "Active session",
+            onBack = onBack
+        ) {
+            if (session != null) {
+                StatusPill("In progress", Color.White, Color.White.copy(alpha = 0.18f), icon = Icons.Filled.LocalParking)
+            }
+        }
+
         if (session == null) {
-            CircularProgressIndicator(color = PurplePrimary)
+            LoadingState()
             return@Column
         }
 
-        Text("Parked at ${session.lotNumber}", style = MaterialTheme.typography.titleLarge)
-        Spacer(Modifier.height(4.dp))
-        Text("Started: ${DateUtils.formatForDisplay(session.startTime)}", style = MaterialTheme.typography.bodySmall)
-
-        Spacer(Modifier.height(32.dp))
-        Text(DateUtils.minutesToHoursMinutes(state.elapsedMinutes), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
-        Text("elapsed", style = MaterialTheme.typography.bodySmall)
-
-        Spacer(Modifier.height(16.dp))
-        state.currentFee?.let { fee ->
-            Text("RM%.2f".format(fee.amount), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text(fee.note, style = MaterialTheme.typography.bodySmall)
-            if (fee.usedMonthlyPass) Text("Covered by monthly pass", color = MaterialTheme.colorScheme.secondary)
-            if (fee.isHoliday) Text("Public holiday rate applied", color = MaterialTheme.colorScheme.secondary)
-            fee.specialPlanApplied?.let { Text("Discount applied: $it", color = MaterialTheme.colorScheme.secondary) }
+        // Live "hh:mm:ss" timer, ticking every second on screen. The fee
+        // itself is refreshed by the ViewModel every 15 seconds.
+        val startedAt = remember(session.startTime) { DateUtils.parseLocal(session.startTime) }
+        var elapsedSeconds by remember(session.startTime) { mutableLongStateOf(0L) }
+        LaunchedEffect(session.startTime) {
+            while (startedAt != null) {
+                elapsedSeconds = java.time.Duration.between(startedAt, java.time.LocalDateTime.now()).seconds
+                kotlinx.coroutines.delay(1_000L)
+            }
         }
 
-        Spacer(Modifier.height(40.dp))
-        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
-            Text("Back")
-        }
-        Text(
-            "Your car stays parked — you can pay later from History.",
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
-        )
-        Button(
-            onClick = { viewModel.setPaymentDialogVisible(true) }, // Tells ViewModel to open dialog
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary)
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Checkout & pay", color = Color.White)
+            // Timer + fee
+            AppCard {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Time parked", style = MaterialTheme.typography.labelMedium, color = TextMuted)
+                    Text(
+                        if (startedAt != null) DateUtils.formatClock(elapsedSeconds)
+                        else DateUtils.minutesToHoursMinutes(state.elapsedMinutes),
+                        style = MaterialTheme.typography.displayMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = BrandPrimary
+                    )
+                    Text(
+                        "Started ${DateUtils.formatForDisplay(session.startTime)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextMuted
+                    )
+                }
+                Spacer(Modifier.height(16.dp))
+                HorizontalDivider(color = DividerColor)
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconBadge(Icons.Filled.Payments, BrandAccent)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Current fee", style = MaterialTheme.typography.labelMedium, color = TextMuted)
+                        Text(
+                            state.currentFee?.let { formatRm(it.amount) } ?: "Calculating…",
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = TextPrimary
+                        )
+                    }
+                }
+                state.currentFee?.note?.takeIf { it.isNotBlank() }?.let {
+                    Spacer(Modifier.height(6.dp))
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = TextMuted)
+                }
+            }
+
+            // Discounts that apply
+            state.currentFee?.let { fee ->
+                if (fee.usedMonthlyPass || fee.isHoliday || fee.specialPlanApplied != null) {
+                    AppCard {
+                        SectionTitle("Applied to this session")
+                        if (fee.usedMonthlyPass) InfoRow("Monthly pass", "Covered", Icons.Filled.CardMembership, StatusAvailable)
+                        if (fee.isHoliday) InfoRow("Public holiday rate", "Applied", Icons.Filled.Celebration, StatusAvailable)
+                        fee.specialPlanApplied?.let { InfoRow("Discount", it, Icons.Filled.Sell, StatusAvailable) }
+                    }
+                }
+            }
+
+            state.error?.let { MessageBanner(it, StatusFull, Icons.Filled.ErrorOutline) }
+
+            MessageBanner(
+                "No need to \"extend\" — just keep parking and the fee updates automatically. " +
+                    "You can also leave this screen and pay later from History.",
+                BrandPrimary,
+                Icons.Filled.Info
+            )
         }
-        Text(
-            "Tip: you don't need to do anything to \"extend\" — just keep parking, the fee updates automatically.",
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(top = 12.dp)
-        )
+
+        // Actions pinned to the bottom
+        Surface(color = CardSurface, shadowElevation = 8.dp) {
+            Column(Modifier.padding(16.dp)) {
+                PrimaryButton(
+                    "Check out & pay",
+                    { viewModel.setPaymentDialogVisible(true) },
+                    icon = Icons.Filled.Payment
+                )
+                Spacer(Modifier.height(8.dp))
+                SecondaryButton("Back — pay later", onBack, icon = Icons.Filled.Schedule)
+            }
+        }
     }
 }
 
 // ============================================================================
 // Payment Method Dialog & Icon Helpers
 // ============================================================================
-
-private fun fallbackIconVector(type: String) = when (type) {
-    "card" -> Icons.Filled.CreditCard
-    "bank" -> Icons.Filled.AccountBalance
-    "ewallet" -> Icons.Filled.AccountBalanceWallet
-    "qr" -> Icons.Filled.QrCode2
-    else -> Icons.Filled.Payments
-}
-
-private fun fallbackIconColor(type: String) = when (type) {
-    "card" -> Color(0xFF1565C0)
-    "bank" -> Color(0xFF00695C)
-    "ewallet" -> Color(0xFFEF6C00)
-    "qr" -> Color(0xFF6A1B9A)
-    else -> Color(0xFF616161)
-}
-
-@Composable
-fun PaymentMethodIcon(method: PaymentMethod, size: androidx.compose.ui.unit.Dp) {
-    if (!method.iconUrl.isNullOrBlank()) {
-        AsyncImage(
-            model = method.iconUrl,
-            contentDescription = method.name,
-            modifier = Modifier
-                .size(size)
-                .clip(RoundedCornerShape(4.dp))
-        )
-    } else {
-        Box(
-            modifier = Modifier
-                .size(size)
-                .clip(RoundedCornerShape(4.dp))
-                .background(fallbackIconColor(method.type)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                fallbackIconVector(method.type),
-                contentDescription = method.name,
-                tint = Color.White,
-                modifier = Modifier.size(size * 0.6f)
-            )
-        }
-    }
-}
 
 @Composable
 private fun PaymentMethodDialog(
@@ -191,8 +206,8 @@ private fun PaymentMethodDialog(
     val columns = if (isLandscape) 3 else 2
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = Color.White,
+        shape = MaterialTheme.shapes.extraLarge,
+        color = CardSurface,
         modifier = Modifier
             // usePlatformDefaultWidth = false (set at the call site) means this now has to size
             // itself explicitly instead of relying on the platform's default dialog width.
@@ -206,11 +221,11 @@ private fun PaymentMethodDialog(
                 verticalAlignment = Alignment.Top
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("Select Payment Method", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text("Payment method", style = MaterialTheme.typography.titleLarge, color = TextPrimary)
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        "Choose your preferred payment method and click 'Proceed'",
-                        fontSize = 12.sp, color = Color.Gray
+                        "Choose how you'd like to pay",
+                        style = MaterialTheme.typography.bodySmall, color = TextMuted
                     )
                 }
                 IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, contentDescription = "Close") }
@@ -220,15 +235,15 @@ private fun PaymentMethodDialog(
             HorizontalDivider()
             Spacer(Modifier.height(12.dp))
 
-            Surface(color = PurpleContainer, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+            Surface(color = BrandPrimaryContainer, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
-                    horizontalArrangement = Arrangement.Center
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Total : ", fontSize = 15.sp, color = Color.DarkGray)
+                    Text("Total to pay", style = MaterialTheme.typography.bodyMedium, color = BrandPrimaryDark, modifier = Modifier.weight(1f))
                     Text(
-                        "RM${"%.2f".format(state.currentFee?.amount ?: 0.0)}",
-                        fontSize = 17.sp, fontWeight = FontWeight.Bold, color = PurplePrimary
+                        formatRm(state.currentFee?.amount ?: 0.0),
+                        style = MaterialTheme.typography.titleLarge, color = BrandPrimary
                     )
                 }
             }
@@ -241,7 +256,7 @@ private fun PaymentMethodDialog(
                     .verticalScroll(rememberScrollState())
             ) {
                 if (state.paymentMethods.isEmpty()) {
-                    Text("Loading payment methods...", color = Color.Gray, fontSize = 13.sp)
+                    Text("Loading payment methods...", color = TextMuted, fontSize = 13.sp)
                 } else {
                     state.paymentMethods.chunked(columns).forEach { rowMethods ->
                         Row(
@@ -270,7 +285,7 @@ private fun PaymentMethodDialog(
                         val alreadySaved = state.savedProfiles.containsKey(method.id)
                         Text(
                             if (alreadySaved) "Saved detail for ${method.name} (edit if needed)" else "Enter your ${method.name} detail",
-                            fontWeight = FontWeight.Medium, fontSize = 13.sp, color = Color.DarkGray
+                            fontWeight = FontWeight.Medium, fontSize = 13.sp, color = TextSecondary
                         )
                         Spacer(Modifier.height(8.dp))
 
@@ -332,7 +347,7 @@ private fun PaymentMethodDialog(
                         Spacer(Modifier.height(8.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = state.rememberDetail, onCheckedChange = onRememberChange)
-                            Text("Remember this detail for next time", fontSize = 12.sp, color = Color.DarkGray)
+                            Text("Remember this detail for next time", fontSize = 12.sp, color = TextSecondary)
                         }
                     }
                 }
@@ -341,17 +356,20 @@ private fun PaymentMethodDialog(
             Spacer(Modifier.height(14.dp))
             Text(
                 "This is a class-project payment flow — no real money moves and no bank/e-wallet is contacted.",
-                fontSize = 10.sp, color = Color.Gray, modifier = Modifier.fillMaxWidth()
+                fontSize = 10.sp, color = TextMuted, modifier = Modifier.fillMaxWidth()
             )
-            Spacer(Modifier.height(10.dp))
-            Button(
-                onClick = onConfirm,
-                enabled = state.selectedMethodId != null,
-                colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary),
-                modifier = Modifier.fillMaxWidth().height(48.dp)
-            ) {
-                Text("PROCEED", fontWeight = FontWeight.Bold, color = Color.White)
+            state.error?.let {
+                Spacer(Modifier.height(10.dp))
+                MessageBanner(it, StatusFull, Icons.Filled.ErrorOutline)
             }
+            Spacer(Modifier.height(10.dp))
+            PrimaryButton(
+                text = "Pay ${formatRm(state.currentFee?.amount ?: 0.0)}",
+                onClick = onConfirm,
+                icon = Icons.Filled.Lock,
+                enabled = state.selectedMethodId != null,
+                loading = state.isLoading
+            )
         }
     }
 }
@@ -367,8 +385,9 @@ private fun PaymentMethodOption(
     OutlinedCard(
         onClick = onClick,
         modifier = modifier,
-        colors = CardDefaults.outlinedCardColors(containerColor = if (selected) PurpleContainer else Color.White),
-        border = BorderStroke(1.5.dp, if (selected) PurplePrimary else Color(0xFFE0E0E0))
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.outlinedCardColors(containerColor = if (selected) BrandPrimaryContainer else CardSurface),
+        border = BorderStroke(1.5.dp, if (selected) BrandPrimary else DividerColor)
     ) {
         Row(
             modifier = Modifier.padding(8.dp).fillMaxWidth().fillMaxHeight(),
@@ -377,7 +396,7 @@ private fun PaymentMethodOption(
             RadioButton(
                 selected = selected,
                 onClick = onClick,
-                colors = RadioButtonDefaults.colors(selectedColor = PurplePrimary),
+                colors = RadioButtonDefaults.colors(selectedColor = BrandPrimary),
                 modifier = Modifier.size(20.dp)
             )
             Spacer(Modifier.width(4.dp))
@@ -385,7 +404,7 @@ private fun PaymentMethodOption(
             Spacer(Modifier.width(6.dp))
             Column(Modifier.weight(1f)) {
                 Text(method.name, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 2)
-                if (hasSaved) Text("Saved", fontSize = 10.sp, color = TealAccent, fontWeight = FontWeight.Bold)
+                if (hasSaved) Text("Saved", fontSize = 10.sp, color = BrandAccent, fontWeight = FontWeight.Bold)
             }
         }
     }
