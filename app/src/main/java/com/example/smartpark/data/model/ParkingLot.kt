@@ -23,5 +23,7 @@ data class ParkingLotWithDistance(
     val lot: ParkingLot,
     val distanceKm: Double,
     val estimatedFeeForPlan: Double? = null,
-    val aiScore: Double? = null
+    val aiScore: Double? = null,
+    /** Short explanation from the AI ranking; null when the fallback formula was used. */
+    val aiReason: String? = null
 )

@@ -288,6 +288,16 @@ private fun ParkingLotCard(item: ParkingLotWithDistance, isTopPick: Boolean, onC
                 }
             }
 
+            // One-line explanation from the AI ranking (only when the AI sort produced it).
+            item.aiReason?.let { reason ->
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    reason,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFF6A1B9A)
+                )
+            }
+
             Spacer(Modifier.height(8.dp))
 
             Row(

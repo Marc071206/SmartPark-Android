@@ -1,6 +1,8 @@
 package com.example.smartpark.data.remote
 
 import io.github.jan.supabase.createSupabaseClient
+import io.github.jan.supabase.functions.Functions
+import io.github.jan.supabase.functions.functions
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.storage.Storage
@@ -26,8 +28,10 @@ object SupabaseClient {
     ) {
         install(Postgrest)
         install(Storage)
+        install(Functions) // AI recommendation edge function (Module 1)
     }
 
     val db get() = client.postgrest
     val storage get() = client.storage
+    val functions get() = client.functions
 }
