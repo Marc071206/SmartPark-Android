@@ -166,13 +166,23 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             var list = allLots
             _state.value.zoneFilter?.let { zone -> list = list.filter { it.lot.zone == zone } }
 
+            val hours = _state.value.plannedHours
             list = when (_state.value.sortFilter) {
-                SortFilter.AI_RECOMMENDED -> aiRepo.scoreAndRank(list, user, _state.value.plannedHours)
+                SortFilter.AI_RECOMMENDED -> aiRepo.quickRank(list, user, hours)
                 SortFilter.ZONE -> list.sortedBy { it.lot.zone }
                 SortFilter.DISTANCE -> list.sortedBy { it.distanceKm }
                 SortFilter.AVAILABILITY -> list.sortedByDescending { it.lot.availableSlots }
             }
             _state.value = _state.value.copy(lots = list)
+
+            // Show the instant formula ranking first, then swap in the AI
+            // ranking once it arrives (a few seconds). If this job is
+            // cancelled by a newer filter tap, the stale AI result is dropped.
+            if (_state.value.sortFilter == SortFilter.AI_RECOMMENDED) {
+                aiRepo.aiRank(list, user, hours)?.let { aiList ->
+                    _state.value = _state.value.copy(lots = aiList)
+                }
+            }
         }
     }
 }

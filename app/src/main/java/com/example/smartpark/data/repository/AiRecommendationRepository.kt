@@ -57,9 +57,9 @@ private data class SessionLotRef(@SerialName("parking_lot_id") val parkingLotId:
  * Google Gemini to rank them and explain each choice. The Gemini API key stays on
  * the server.
  *
- * If the AI call fails or times out (offline, function not deployed, ...),
- * the lots are ranked with the original weighted formula instead, so the
- * list always shows.
+ * The list is first ranked instantly with the original weighted formula
+ * ([quickRank]); the AI ranking ([aiRank]) replaces it when it arrives. If
+ * the AI call fails or times out, the formula ranking simply stays.
  */
 class AiRecommendationRepository(
     private val tariffRepository: TariffRepository = TariffRepository()
@@ -72,23 +72,48 @@ class AiRecommendationRepository(
     private var cacheKey: String? = null
     private var cachedRanking: Map<String, Pair<Int, String>> = emptyMap()
 
-    suspend fun scoreAndRank(
+    /**
+     * Instant ranking with the weighted formula (fee 45%, distance 35%,
+     * availability 20%). Shown right away so the list is never blank while
+     * the AI is thinking. Also fills in [ParkingLotWithDistance.estimatedFeeForPlan],
+     * which [rankWithAi] needs.
+     */
+    suspend fun quickRank(
         lots: List<ParkingLotWithDistance>,
         user: User,
         plannedHours: Double
     ): List<ParkingLotWithDistance> {
         if (lots.isEmpty()) return lots
-        val withFees = calculateFees(lots, user, plannedHours)
-
-        val aiRanked = try {
-            rankWithAi(withFees, user, plannedHours)
+        val withFees = try {
+            calculateFees(lots, user, plannedHours)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "AI recommendation failed, using weighted formula", e)
+            Log.w(TAG, "Fee calculation failed, ranking without fees", e)
+            lots
+        }
+        return rankWithFormula(withFees)
+    }
+
+    /**
+     * AI ranking of lots already returned by [quickRank]. Returns null if the
+     * AI is unavailable (offline, function not deployed, rate limited, ...),
+     * in which case the quick ranking simply stays on screen.
+     */
+    suspend fun aiRank(
+        rankedLots: List<ParkingLotWithDistance>,
+        user: User,
+        plannedHours: Double
+    ): List<ParkingLotWithDistance>? {
+        if (rankedLots.isEmpty()) return null
+        return try {
+            rankWithAi(rankedLots, user, plannedHours)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "AI recommendation failed, keeping weighted formula", e)
             null
         }
-        return aiRanked ?: rankWithFormula(withFees)
     }
 
     /**
