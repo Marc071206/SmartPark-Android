@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.example.smartpark.data.model.PaymentMethod
 import com.example.smartpark.data.model.PublicHoliday
-import com.example.smartpark.ui.screens.tariff.PaymentMethodIcon
+import com.example.smartpark.ui.components.PaymentMethodIcon
 import com.example.smartpark.ui.viewmodel.AdminTariffViewModel
 import com.example.smartpark.ui.viewmodel.HolidayDraft
 import com.example.smartpark.ui.viewmodel.PaymentMethodDraft

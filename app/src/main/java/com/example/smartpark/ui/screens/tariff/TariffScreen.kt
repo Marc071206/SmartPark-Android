@@ -1,6 +1,7 @@
 package com.example.smartpark.ui.screens.tariff
 
 import com.example.smartpark.ui.components.AppHeader
+import com.example.smartpark.ui.components.*
 import com.example.smartpark.ui.theme.*
 import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
@@ -345,50 +346,6 @@ private fun ZoneRateCard(
 // Payment method icon + shared field-label helpers
 // ============================================================================
 
-private fun fallbackIconVector(type: String) = when (type) {
-    "card" -> Icons.Filled.CreditCard
-    "bank" -> Icons.Filled.AccountBalance
-    "ewallet" -> Icons.Filled.AccountBalanceWallet
-    "qr" -> Icons.Filled.QrCode2
-    else -> Icons.Filled.Payments
-}
-
-private fun fallbackIconColor(type: String) = when (type) {
-    "card" -> Color(0xFF1565C0)
-    "bank" -> Color(0xFF00695C)
-    "ewallet" -> Color(0xFFEF6C00)
-    "qr" -> Color(0xFF6A1B9A)
-    else -> Color(0xFF616161)
-}
-
-/** Shows the admin-uploaded icon if one exists, otherwise a colored placeholder for the method's type. */
-@Composable
-fun PaymentMethodIcon(method: PaymentMethod, size: androidx.compose.ui.unit.Dp) {
-    if (!method.iconUrl.isNullOrBlank()) {
-        AsyncImage(
-            model = method.iconUrl,
-            contentDescription = method.name,
-            modifier = Modifier
-                .size(size)
-                .clip(RoundedCornerShape(4.dp))
-        )
-    } else {
-        Box(
-            modifier = Modifier
-                .size(size)
-                .clip(RoundedCornerShape(4.dp))
-                .background(fallbackIconColor(method.type)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                fallbackIconVector(method.type),
-                contentDescription = method.name,
-                tint = Color.White,
-                modifier = Modifier.size(size * 0.6f)
-            )
-        }
-    }
-}
 
 /** (holder-name label, account/number label, extra-detail label or null if not needed) for a method type. */
 private fun detailLabelsFor(type: String): Triple<String, String, String?> = when (type) {

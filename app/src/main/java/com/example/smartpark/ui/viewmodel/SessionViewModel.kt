@@ -227,6 +227,9 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
         val session = _state.value.session ?: return
         val u = user ?: return
         val currentState = _state.value
+        // Ignore repeated taps while a checkout is already running, so the
+        // user can't be charged / checked out twice.
+        if (currentState.isLoading) return
         val selectedMethod = currentState.selectedMethod ?: return
 
         val errors = validatePaymentDetail(selectedMethod.type, currentState.detailDraft)
@@ -236,19 +239,33 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
         }
 
         viewModelScope.launch {
+            _state.value = _state.value.copy(isLoading = true, error = null)
             tickerJob?.cancel()
 
-            // Save or update payment profile to Supabase if checked
+            // Save or update payment profile if checked. Failing to remember
+            // the detail must not block the payment itself.
             if (currentState.rememberDetail && selectedMethod.id != null) {
-                repo.savePaymentProfile(u.id ?: "", selectedMethod.id, currentState.detailDraft)
+                runCatching { repo.savePaymentProfile(u.id ?: "", selectedMethod.id, currentState.detailDraft) }
             }
 
             repo.checkout(session, u, _state.value.zone)
                 .onSuccess { finished ->
-                    _state.value = _state.value.copy(session = null, receipt = finished, showPaymentDialog = false)
+                    _state.value = _state.value.copy(
+                        isLoading = false,
+                        session = null,
+                        receipt = finished,
+                        showPaymentDialog = false
+                    )
                     onSuccess()
                 }
-                .onFailure { e -> _state.value = _state.value.copy(error = e.message) }
+                .onFailure { e ->
+                    _state.value = _state.value.copy(
+                        isLoading = false,
+                        error = e.message ?: "Checkout failed. Please try again."
+                    )
+                    // Keep the live fee running since the session is still open.
+                    startTicking()
+                }
         }
     }
 
