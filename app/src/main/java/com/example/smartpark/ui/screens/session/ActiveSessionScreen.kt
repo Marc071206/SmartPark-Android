@@ -1,5 +1,6 @@
 package com.example.smartpark.ui.screens.session
 
+import com.example.smartpark.ui.theme.*
 import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -33,9 +34,6 @@ import com.example.smartpark.ui.viewmodel.sanitizeAccountNumberInput
 import com.example.smartpark.ui.viewmodel.validatePaymentDetail
 import com.example.smartpark.util.DateUtils
 
-private val PurplePrimary = Color(0xFF673AB7)
-private val PurpleContainer = Color(0xFFEDE7F6)
-private val TealAccent = Color(0xFF009688)
 
 @Composable
 fun ActiveSessionScreen(
@@ -83,7 +81,7 @@ fun ActiveSessionScreen(
     ) {
         val session = state.session
         if (session == null) {
-            CircularProgressIndicator(color = PurplePrimary)
+            CircularProgressIndicator(color = BrandPrimary)
             return@Column
         }
 
@@ -116,7 +114,7 @@ fun ActiveSessionScreen(
         Button(
             onClick = { viewModel.setPaymentDialogVisible(true) }, // Tells ViewModel to open dialog
             modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary)
+            colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary)
         ) {
             Text("Checkout & pay", color = Color.White)
         }
@@ -210,7 +208,7 @@ private fun PaymentMethodDialog(
                     Spacer(Modifier.height(2.dp))
                     Text(
                         "Choose your preferred payment method and click 'Proceed'",
-                        fontSize = 12.sp, color = Color.Gray
+                        fontSize = 12.sp, color = TextMuted
                     )
                 }
                 IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, contentDescription = "Close") }
@@ -220,15 +218,15 @@ private fun PaymentMethodDialog(
             HorizontalDivider()
             Spacer(Modifier.height(12.dp))
 
-            Surface(color = PurpleContainer, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+            Surface(color = BrandPrimaryContainer, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
                     horizontalArrangement = Arrangement.Center
                 ) {
-                    Text("Total : ", fontSize = 15.sp, color = Color.DarkGray)
+                    Text("Total : ", fontSize = 15.sp, color = TextSecondary)
                     Text(
                         "RM${"%.2f".format(state.currentFee?.amount ?: 0.0)}",
-                        fontSize = 17.sp, fontWeight = FontWeight.Bold, color = PurplePrimary
+                        fontSize = 17.sp, fontWeight = FontWeight.Bold, color = BrandPrimary
                     )
                 }
             }
@@ -241,7 +239,7 @@ private fun PaymentMethodDialog(
                     .verticalScroll(rememberScrollState())
             ) {
                 if (state.paymentMethods.isEmpty()) {
-                    Text("Loading payment methods...", color = Color.Gray, fontSize = 13.sp)
+                    Text("Loading payment methods...", color = TextMuted, fontSize = 13.sp)
                 } else {
                     state.paymentMethods.chunked(columns).forEach { rowMethods ->
                         Row(
@@ -270,7 +268,7 @@ private fun PaymentMethodDialog(
                         val alreadySaved = state.savedProfiles.containsKey(method.id)
                         Text(
                             if (alreadySaved) "Saved detail for ${method.name} (edit if needed)" else "Enter your ${method.name} detail",
-                            fontWeight = FontWeight.Medium, fontSize = 13.sp, color = Color.DarkGray
+                            fontWeight = FontWeight.Medium, fontSize = 13.sp, color = TextSecondary
                         )
                         Spacer(Modifier.height(8.dp))
 
@@ -332,7 +330,7 @@ private fun PaymentMethodDialog(
                         Spacer(Modifier.height(8.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = state.rememberDetail, onCheckedChange = onRememberChange)
-                            Text("Remember this detail for next time", fontSize = 12.sp, color = Color.DarkGray)
+                            Text("Remember this detail for next time", fontSize = 12.sp, color = TextSecondary)
                         }
                     }
                 }
@@ -341,13 +339,13 @@ private fun PaymentMethodDialog(
             Spacer(Modifier.height(14.dp))
             Text(
                 "This is a class-project payment flow — no real money moves and no bank/e-wallet is contacted.",
-                fontSize = 10.sp, color = Color.Gray, modifier = Modifier.fillMaxWidth()
+                fontSize = 10.sp, color = TextMuted, modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(10.dp))
             Button(
                 onClick = onConfirm,
                 enabled = state.selectedMethodId != null,
-                colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary),
+                colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
                 modifier = Modifier.fillMaxWidth().height(48.dp)
             ) {
                 Text("PROCEED", fontWeight = FontWeight.Bold, color = Color.White)
@@ -367,8 +365,8 @@ private fun PaymentMethodOption(
     OutlinedCard(
         onClick = onClick,
         modifier = modifier,
-        colors = CardDefaults.outlinedCardColors(containerColor = if (selected) PurpleContainer else Color.White),
-        border = BorderStroke(1.5.dp, if (selected) PurplePrimary else Color(0xFFE0E0E0))
+        colors = CardDefaults.outlinedCardColors(containerColor = if (selected) BrandPrimaryContainer else Color.White),
+        border = BorderStroke(1.5.dp, if (selected) BrandPrimary else DividerColor)
     ) {
         Row(
             modifier = Modifier.padding(8.dp).fillMaxWidth().fillMaxHeight(),
@@ -377,7 +375,7 @@ private fun PaymentMethodOption(
             RadioButton(
                 selected = selected,
                 onClick = onClick,
-                colors = RadioButtonDefaults.colors(selectedColor = PurplePrimary),
+                colors = RadioButtonDefaults.colors(selectedColor = BrandPrimary),
                 modifier = Modifier.size(20.dp)
             )
             Spacer(Modifier.width(4.dp))
@@ -385,7 +383,7 @@ private fun PaymentMethodOption(
             Spacer(Modifier.width(6.dp))
             Column(Modifier.weight(1f)) {
                 Text(method.name, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 2)
-                if (hasSaved) Text("Saved", fontSize = 10.sp, color = TealAccent, fontWeight = FontWeight.Bold)
+                if (hasSaved) Text("Saved", fontSize = 10.sp, color = BrandAccent, fontWeight = FontWeight.Bold)
             }
         }
     }

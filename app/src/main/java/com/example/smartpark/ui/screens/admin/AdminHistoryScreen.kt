@@ -1,5 +1,6 @@
 package com.example.smartpark.ui.screens.admin
 
+import com.example.smartpark.ui.theme.*
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -103,7 +104,7 @@ private fun UserListSection(
 ) {
     if (users.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("No users found.", color = Color.Gray)
+            Text("No users found.", color = TextMuted)
         }
         return
     }
@@ -131,17 +132,17 @@ private fun UserRowCard(user: User, sessionCount: Int, onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                Icon(Icons.Filled.Person, contentDescription = null, tint = Color.Gray)
+                Icon(Icons.Filled.Person, contentDescription = null, tint = TextMuted)
                 Spacer(Modifier.width(10.dp))
                 Column {
                     Text(user.fullName ?: user.username, style = MaterialTheme.typography.titleMedium)
-                    Text("@${user.username} · ${user.userType}", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                    Text("@${user.username} · ${user.userType}", style = MaterialTheme.typography.bodySmall, color = TextMuted)
                 }
             }
             Text(
                 "$sessionCount session${if (sessionCount == 1) "" else "s"}",
                 style = MaterialTheme.typography.bodySmall,
-                color = Color.Gray
+                color = TextMuted
             )
         }
     }
@@ -155,7 +156,7 @@ private fun UserHistorySection(
 ) {
     if (sessions.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("This user has no parking history yet.", color = Color.Gray)
+            Text("This user has no parking history yet.", color = TextMuted)
         }
         return
     }
@@ -180,7 +181,7 @@ private fun SessionRowCard(session: ParkingSession, lot: ParkingLot?, onEdit: ()
         ) {
             Column(Modifier.weight(1f)) {
                 Text(lot?.name ?: "Parking lot", style = MaterialTheme.typography.titleMedium)
-                Text("Zone ${lot?.zone ?: "-"} · Bay ${session.lotNumber}", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                Text("Zone ${lot?.zone ?: "-"} · Bay ${session.lotNumber}", style = MaterialTheme.typography.bodySmall, color = TextMuted)
                 Spacer(Modifier.height(4.dp))
                 Text(
                     "Start: ${DateUtils.formatHistoryTimestamp(session.startTime)}",
@@ -195,7 +196,7 @@ private fun SessionRowCard(session: ParkingSession, lot: ParkingLot?, onEdit: ()
                     "RM%.2f · %s".format(session.fee ?: 0.0, session.status),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium,
-                    color = if (session.status == "active") MaterialTheme.colorScheme.error else Color(0xFF2E7D32)
+                    color = if (session.status == "active") MaterialTheme.colorScheme.error else StatusAvailable
                 )
             }
             IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, contentDescription = "Edit history") }
@@ -246,7 +247,7 @@ private fun EditSessionDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Text("Start", style = MaterialTheme.typography.labelLarge, color = Color.Gray)
+                Text("Start", style = MaterialTheme.typography.labelLarge, color = TextMuted)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = draft.startDate,
@@ -266,7 +267,7 @@ private fun EditSessionDialog(
                     )
                 }
 
-                Text("End (blank if still active)", style = MaterialTheme.typography.labelLarge, color = Color.Gray)
+                Text("End (blank if still active)", style = MaterialTheme.typography.labelLarge, color = TextMuted)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = draft.endDate,

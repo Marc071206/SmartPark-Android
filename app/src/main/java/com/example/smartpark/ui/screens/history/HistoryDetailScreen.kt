@@ -1,5 +1,6 @@
 package com.example.smartpark.ui.screens.history
 
+import com.example.smartpark.ui.theme.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 
@@ -19,9 +20,6 @@ import com.example.smartpark.data.model.ParkingSession
 import com.example.smartpark.ui.viewmodel.SessionViewModel
 import com.example.smartpark.util.DateUtils
 
-private val PurplePrimary = Color(0xFF673AB7)
-private val PurpleContainer = Color(0xFFEDE7F6)
-private val DarkBg = Color(0xFFF5F5F7)
 
 /** Full details for a single history entry, with the option to delete it. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -58,7 +56,7 @@ fun HistoryDetailScreen(
                         if (success) showSuccessDialog = true
                     }
                 }) {
-                    Text("Delete", color = Color(0xFFC62828))
+                    Text("Delete", color = StatusFull)
                 }
             },
             dismissButton = {
@@ -90,7 +88,7 @@ fun HistoryDetailScreen(
             TopAppBar(
                 title = { Text("Session Details", fontWeight = FontWeight.Bold) },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = PurplePrimary,
+                    containerColor = BrandPrimary,
                     titleContentColor = Color.White
                 )
             )
@@ -100,7 +98,7 @@ fun HistoryDetailScreen(
             Modifier
                 .padding(padding)
                 .fillMaxSize()
-                .background(DarkBg)
+                .background(AppBackground)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -115,12 +113,12 @@ fun HistoryDetailScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Surface(
-                        color = PurpleContainer,
+                        color = BrandPrimaryContainer,
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Text(
                             lot?.name ?: "Parking lot",
-                            color = PurplePrimary,
+                            color = BrandPrimary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
@@ -129,7 +127,7 @@ fun HistoryDetailScreen(
                     Spacer(Modifier.height(6.dp))
                     Text(
                         "Zone ${lot?.zone ?: "-"} · Bay ${session.lotNumber}",
-                        color = Color.Gray,
+                        color = TextMuted,
                         fontSize = 12.sp
                     )
 
@@ -137,17 +135,17 @@ fun HistoryDetailScreen(
                     Text(
                         "Started: ${DateUtils.formatHistoryTimestamp(session.startTime)}",
                         fontSize = 14.sp,
-                        color = Color.DarkGray
+                        color = TextSecondary
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
                         "End Time: ${session.endTime?.let { DateUtils.formatHistoryTimestamp(it) } ?: "-"}",
                         fontSize = 14.sp,
-                        color = Color.DarkGray
+                        color = TextSecondary
                     )
 
                     Spacer(Modifier.height(20.dp))
-                    Text("Time Parked", fontSize = 13.sp, color = Color.Gray)
+                    Text("Time Parked", fontSize = 13.sp, color = TextMuted)
                     Spacer(Modifier.height(4.dp))
                     val parkedMinutes = session.durationMinutes?.toLong()
                         ?: session.endTime?.let { DateUtils.minutesBetween(session.startTime, it) }
@@ -155,17 +153,17 @@ fun HistoryDetailScreen(
                         parkedMinutes?.let { DateUtils.minutesToHoursMinutes(it) } ?: "-",
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
-                        color = PurplePrimary
+                        color = BrandPrimary
                     )
 
                     Spacer(Modifier.height(20.dp))
-                    Text("Fee paid", fontSize = 13.sp, color = Color.Gray)
+                    Text("Fee paid", fontSize = 13.sp, color = TextMuted)
                     Spacer(Modifier.height(4.dp))
                     Text(
                         "RM%.2f".format(session.fee ?: 0.0),
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
-                        color = PurplePrimary
+                        color = BrandPrimary
                     )
                 }
             }
@@ -175,7 +173,7 @@ fun HistoryDetailScreen(
             if (isUnpaid) {
                 Button(
                     onClick = onPayNow,
-                    colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary),
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("Pay Now")
@@ -184,7 +182,7 @@ fun HistoryDetailScreen(
                 Button(
                     onClick = { showConfirmDialog = true },
                     enabled = !state.isLoading,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC62828)),
+                    colors = ButtonDefaults.buttonColors(containerColor = StatusFull),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(if (state.isLoading) "Deleting…" else "Delete this history")

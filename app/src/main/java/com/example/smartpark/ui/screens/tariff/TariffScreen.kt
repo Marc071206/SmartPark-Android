@@ -1,5 +1,6 @@
 package com.example.smartpark.ui.screens.tariff
 
+import com.example.smartpark.ui.theme.*
 import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -57,11 +58,6 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
-private val PurplePrimary = Color(0xFF673AB7)
-private val PurpleContainer = Color(0xFFEDE7F6)
-private val TealAccent = Color(0xFF009688)
-private val AmberAccent = Color(0xFFFF8F00)
-private val DarkBg = Color(0xFFF5F5F7)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -92,7 +88,7 @@ fun TariffScreen(
             TopAppBar(
                 title = { Text("Tariffs & Passes", fontWeight = FontWeight.Bold) },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = PurplePrimary,
+                    containerColor = BrandPrimary,
                     titleContentColor = Color.White
                 )
             )
@@ -102,21 +98,21 @@ fun TariffScreen(
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
-                .background(DarkBg),
+                .background(AppBackground),
             contentPadding = PaddingValues(14.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // --- Section 1: Zone Rates ---
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Sell, null, tint = PurplePrimary, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Filled.Sell, null, tint = BrandPrimary, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Zone Rates", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = PurplePrimary)
+                    Text("Zone Rates", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = BrandPrimary)
                 }
                 Spacer(Modifier.height(8.dp))
 
                 if (state.tariffs.isEmpty()) {
-                    Text("Loading zone rates…", color = Color.Gray, fontSize = 13.sp)
+                    Text("Loading zone rates…", color = TextMuted, fontSize = 13.sp)
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         state.tariffs.sortedBy { it.zone }.forEach { tariff ->
@@ -134,12 +130,12 @@ fun TariffScreen(
             // --- Section 2: Monthly Pass ---
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.CardMembership, null, tint = TealAccent, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Filled.CardMembership, null, tint = BrandAccent, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Monthly Pass", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = TealAccent)
+                    Text("Monthly Pass", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = BrandAccent)
                 }
                 Spacer(Modifier.height(4.dp))
-                Text("RM150 covers unlimited parking in one zone for 30 days.", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                Text("RM150 covers unlimited parking in one zone for 30 days.", style = MaterialTheme.typography.bodySmall, color = TextMuted)
                 Spacer(Modifier.height(8.dp))
 
                 Card(
@@ -159,7 +155,7 @@ fun TariffScreen(
                                         { Icon(Icons.Filled.CheckCircle, contentDescription = "Already purchased", modifier = Modifier.size(16.dp)) }
                                     } else null,
                                     colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = TealAccent,
+                                        selectedContainerColor = BrandAccent,
                                         selectedLabelColor = Color.White
                                     )
                                 )
@@ -169,23 +165,23 @@ fun TariffScreen(
 
                         val activePass = state.activePasses[activeZone]
                         if (activePass != null) {
-                            Surface(color = Color(0xFFE8F5E9), shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+                            Surface(color = StatusAvailableBg, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(12.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = Color(0xFF2E7D32))
+                                    Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = StatusAvailable)
                                     Spacer(Modifier.width(10.dp))
                                     Column {
                                         Text(
                                             "You already have an active pass for Zone $activeZone",
-                                            fontWeight = FontWeight.Bold, color = Color(0xFF2E7D32), fontSize = 13.sp
+                                            fontWeight = FontWeight.Bold, color = StatusAvailable, fontSize = 13.sp
                                         )
                                         Text(
                                             "Valid until ${activePass.expiryDate}",
-                                            fontSize = 12.sp, color = Color(0xFF2E7D32)
+                                            fontSize = 12.sp, color = StatusAvailable
                                         )
                                     }
                                 }
@@ -193,7 +189,7 @@ fun TariffScreen(
                         } else {
                             Button(
                                 onClick = { viewModel.openPurchaseFlow(activeZone) },
-                                colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary),
+                                colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text("Purchase pass for Zone $activeZone", fontWeight = FontWeight.Bold, color = Color.White)
@@ -216,12 +212,12 @@ fun TariffScreen(
             // --- Section 3: Public Holidays ---
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Event, null, tint = AmberAccent, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Filled.Event, null, tint = WarningAmber, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Public Holidays", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = AmberAccent)
+                    Text("Public Holidays", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = WarningAmber)
                 }
                 Spacer(Modifier.height(4.dp))
-                Text("Zones marked 'free on holidays' waive parking fees on these dates.", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                Text("Zones marked 'free on holidays' waive parking fees on these dates.", style = MaterialTheme.typography.bodySmall, color = TextMuted)
                 Spacer(Modifier.height(8.dp))
 
                 val today = LocalDate.now()
@@ -237,18 +233,18 @@ fun TariffScreen(
                 ) {
                     Column(Modifier.padding(14.dp)) {
                         when {
-                            state.isLoadingHolidays -> Text("Loading holidays…", color = Color.Gray, fontSize = 13.sp)
-                            upcoming.isEmpty() -> Text("No upcoming public holidays found.", color = Color.Gray, fontSize = 13.sp)
+                            state.isLoadingHolidays -> Text("Loading holidays…", color = TextMuted, fontSize = 13.sp)
+                            upcoming.isEmpty() -> Text("No upcoming public holidays found.", color = TextMuted, fontSize = 13.sp)
                             else -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 upcoming.forEach { (date, holiday) ->
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
-                                        Text(holiday.name, fontWeight = FontWeight.Bold, color = Color.DarkGray, fontSize = 14.sp)
+                                        Text(holiday.name, fontWeight = FontWeight.Bold, color = TextSecondary, fontSize = 14.sp)
                                         Text(
                                             date.format(DateTimeFormatter.ofPattern("dd MMM yyyy")),
-                                            fontSize = 12.sp, color = PurplePrimary, fontWeight = FontWeight.Medium
+                                            fontSize = 12.sp, color = BrandPrimary, fontWeight = FontWeight.Medium
                                         )
                                     }
                                 }
@@ -331,14 +327,14 @@ private fun ZoneRateCard(
                     )
                 }
                 Spacer(Modifier.height(4.dp))
-                Text(rateText, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Color.DarkGray)
+                Text(rateText, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextSecondary)
             }
 
             if (isFreeOnHolidays) {
                 Surface(color = Color(0xFFFFF8E1), shape = RoundedCornerShape(8.dp)) {
                     Text(
                         "Free on holidays",
-                        color = AmberAccent,
+                        color = WarningAmber,
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -509,7 +505,7 @@ private fun PaymentMethodDialog(
                         Spacer(Modifier.height(2.dp))
                         Text(
                             "Choose your preferred payment method and click 'Proceed'",
-                            fontSize = 12.sp, color = Color.Gray
+                            fontSize = 12.sp, color = TextMuted
                         )
                     }
                     IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, contentDescription = "Close") }
@@ -519,17 +515,17 @@ private fun PaymentMethodDialog(
                 HorizontalDivider()
                 Spacer(Modifier.height(12.dp))
 
-                Surface(color = PurpleContainer, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+                Surface(color = BrandPrimaryContainer, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 14.dp),
                         horizontalArrangement = Arrangement.Center
                     ) {
-                        Text("Total : ", fontSize = 15.sp, color = Color.DarkGray)
+                        Text("Total : ", fontSize = 15.sp, color = TextSecondary)
                         Text(
                             "RM${"%.2f".format(state.purchaseAmount)}",
-                            fontSize = 17.sp, fontWeight = FontWeight.Bold, color = PurplePrimary
+                            fontSize = 17.sp, fontWeight = FontWeight.Bold, color = BrandPrimary
                         )
                     }
                 }
@@ -544,7 +540,7 @@ private fun PaymentMethodDialog(
                     if (state.paymentMethods.isEmpty()) {
                         Text(
                             "No payment methods are set up yet. Please ask the admin to add one.",
-                            color = Color.Gray, fontSize = 13.sp
+                            color = TextMuted, fontSize = 13.sp
                         )
                     } else {
                         state.paymentMethods.chunked(columns).forEach { rowMethods ->
@@ -574,7 +570,7 @@ private fun PaymentMethodDialog(
                             val alreadySaved = state.savedProfiles.containsKey(method.id)
                             Text(
                                 if (alreadySaved) "Saved detail for ${method.name} (edit if needed)" else "Enter your ${method.name} detail",
-                                fontWeight = FontWeight.Medium, fontSize = 13.sp, color = Color.DarkGray
+                                fontWeight = FontWeight.Medium, fontSize = 13.sp, color = TextSecondary
                             )
                             Spacer(Modifier.height(8.dp))
 
@@ -634,7 +630,7 @@ private fun PaymentMethodDialog(
                             Spacer(Modifier.height(8.dp))
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Checkbox(checked = state.rememberDetail, onCheckedChange = onRememberChange)
-                                Text("Remember this detail for next time", fontSize = 12.sp, color = Color.DarkGray)
+                                Text("Remember this detail for next time", fontSize = 12.sp, color = TextSecondary)
                             }
                         }
                     }
@@ -648,13 +644,13 @@ private fun PaymentMethodDialog(
                 Spacer(Modifier.height(14.dp))
                 Text(
                     "This is a class-project payment flow — no real money moves and no bank/e-wallet is contacted.",
-                    fontSize = 10.sp, color = Color.Gray, modifier = Modifier.fillMaxWidth()
+                    fontSize = 10.sp, color = TextMuted, modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(10.dp))
                 Button(
                     onClick = onConfirm,
                     enabled = state.selectedMethodId != null && !state.isProcessingPurchase,
-                    colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary),
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp)
@@ -681,8 +677,8 @@ private fun PaymentMethodOption(
     OutlinedCard(
         onClick = onClick,
         modifier = modifier,
-        colors = CardDefaults.outlinedCardColors(containerColor = if (selected) PurpleContainer else Color.White),
-        border = BorderStroke(1.5.dp, if (selected) PurplePrimary else Color(0xFFE0E0E0))
+        colors = CardDefaults.outlinedCardColors(containerColor = if (selected) BrandPrimaryContainer else Color.White),
+        border = BorderStroke(1.5.dp, if (selected) BrandPrimary else DividerColor)
     ) {
         Row(
             modifier = Modifier
@@ -694,7 +690,7 @@ private fun PaymentMethodOption(
             RadioButton(
                 selected = selected,
                 onClick = onClick,
-                colors = RadioButtonDefaults.colors(selectedColor = PurplePrimary),
+                colors = RadioButtonDefaults.colors(selectedColor = BrandPrimary),
                 modifier = Modifier.size(20.dp)
             )
             Spacer(Modifier.width(4.dp))
@@ -702,7 +698,7 @@ private fun PaymentMethodOption(
             Spacer(Modifier.width(6.dp))
             Column(Modifier.weight(1f)) {
                 Text(method.name, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 2)
-                if (hasSaved) Text("Saved", fontSize = 10.sp, color = TealAccent, fontWeight = FontWeight.Bold)
+                if (hasSaved) Text("Saved", fontSize = 10.sp, color = BrandAccent, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -739,7 +735,7 @@ private fun ManagePaymentMethodsDialog(state: TariffUiState, viewModel: TariffVi
                     Spacer(Modifier.height(8.dp))
                     Text(
                         "You haven't saved any payment details yet. Enter one next time you purchase a pass and it will show up here.",
-                        color = Color.Gray, fontSize = 13.sp
+                        color = TextMuted, fontSize = 13.sp
                     )
                 } else {
                     Column(
@@ -823,7 +819,7 @@ private fun ManagePaymentMethodsDialog(state: TariffUiState, viewModel: TariffVi
                                     Spacer(Modifier.width(10.dp))
                                     Column(Modifier.weight(1f)) {
                                         Text(method.name, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                        Text(maskedSummary(profile), fontSize = 12.sp, color = Color.Gray)
+                                        Text(maskedSummary(profile), fontSize = 12.sp, color = TextMuted)
                                     }
                                     IconButton(onClick = { viewModel.startEditingSavedProfile(methodId) }) {
                                         Icon(Icons.Filled.Edit, contentDescription = "Edit")
@@ -874,7 +870,7 @@ private fun HolidayCalendarDialog(state: TariffUiState, viewModel: TariffViewMod
                     ) {
                         Column {
                             Text("Public Holidays", fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                            Text("Kuala Lumpur, Malaysia calendar", fontSize = 11.sp, color = Color.Gray)
+                            Text("Kuala Lumpur, Malaysia calendar", fontSize = 11.sp, color = TextMuted)
                         }
                         IconButton(onClick = viewModel::closeHolidayCalendar) { Icon(Icons.Filled.Close, contentDescription = "Close") }
                     }
@@ -892,7 +888,7 @@ private fun HolidayCalendarDialog(state: TariffUiState, viewModel: TariffViewMod
                                 onClick = { viewModel.jumpToYear(year) },
                                 label = { Text(year.toString()) },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = PurplePrimary,
+                                    selectedContainerColor = BrandPrimary,
                                     selectedLabelColor = Color.White
                                 )
                             )
@@ -921,7 +917,7 @@ private fun HolidayCalendarDialog(state: TariffUiState, viewModel: TariffViewMod
                         Spacer(Modifier.height(4.dp))
                         Text(
                             state.calendarBoundaryMessage,
-                            fontSize = 12.sp, fontWeight = FontWeight.Medium, color = AmberAccent,
+                            fontSize = 12.sp, fontWeight = FontWeight.Medium, color = WarningAmber,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -939,7 +935,7 @@ private fun HolidayCalendarDialog(state: TariffUiState, viewModel: TariffViewMod
                         .sortedBy { it.key }
 
                     if (monthHolidays.isEmpty()) {
-                        Text("No public holidays in this month.", fontSize = 13.sp, color = Color.Gray)
+                        Text("No public holidays in this month.", fontSize = 13.sp, color = TextMuted)
                     } else {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             monthHolidays.forEach { (date, holiday) ->
@@ -962,7 +958,7 @@ private fun HolidayCalendarDialog(state: TariffUiState, viewModel: TariffViewMod
                                     Text(
                                         date.format(DateTimeFormatter.ofPattern("EEE, dd MMM")),
                                         fontSize = 12.sp,
-                                        color = AmberAccent,
+                                        color = WarningAmber,
                                         fontWeight = FontWeight.Medium,
                                         maxLines = 1,
                                         softWrap = false
@@ -991,7 +987,7 @@ private fun MonthGrid(month: YearMonth, holidayDates: Map<LocalDate, PublicHolid
         Row(Modifier.fillMaxWidth()) {
             listOf("S", "M", "T", "W", "T", "F", "S").forEach { label ->
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    Text(label, fontSize = 11.sp, color = Color.Gray, fontWeight = FontWeight.Medium)
+                    Text(label, fontSize = 11.sp, color = TextMuted, fontWeight = FontWeight.Medium)
                 }
             }
         }
@@ -1017,8 +1013,8 @@ private fun MonthGrid(month: YearMonth, holidayDates: Map<LocalDate, PublicHolid
                                     .clip(CircleShape)
                                     .background(
                                         when {
-                                            holiday != null -> AmberAccent
-                                            isToday -> PurpleContainer
+                                            holiday != null -> WarningAmber
+                                            isToday -> BrandPrimaryContainer
                                             else -> Color.Transparent
                                         }
                                     ),
@@ -1030,8 +1026,8 @@ private fun MonthGrid(month: YearMonth, holidayDates: Map<LocalDate, PublicHolid
                                     fontWeight = if (holiday != null || isToday) FontWeight.Bold else FontWeight.Normal,
                                     color = when {
                                         holiday != null -> Color.White
-                                        isToday -> PurplePrimary
-                                        else -> Color.DarkGray
+                                        isToday -> BrandPrimary
+                                        else -> TextSecondary
                                     }
                                 )
                             }

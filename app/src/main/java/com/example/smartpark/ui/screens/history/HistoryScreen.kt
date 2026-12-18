@@ -1,5 +1,6 @@
 package com.example.smartpark.ui.screens.history
 
+import com.example.smartpark.ui.theme.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -24,11 +25,6 @@ import com.example.smartpark.data.model.User
 import com.example.smartpark.ui.viewmodel.SessionViewModel
 import com.example.smartpark.util.DateUtils
 
-private val PurplePrimary = Color(0xFF673AB7)
-private val PurpleContainer = Color(0xFFEDE7F6)
-private val TealAccent = Color(0xFF009688)
-private val TealBg = Color(0xFFE0F2F1)
-private val DarkBg = Color(0xFFF5F5F7)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -50,7 +46,7 @@ fun HistoryScreen(
             TopAppBar(
                 title = { Text("Parking History", fontWeight = FontWeight.Bold) },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = PurplePrimary,
+                    containerColor = BrandPrimary,
                     titleContentColor = Color.White
                 )
             )
@@ -60,7 +56,7 @@ fun HistoryScreen(
             Modifier
                 .padding(padding)
                 .fillMaxSize()
-                .background(DarkBg)
+                .background(AppBackground)
         ) {
             // Summary Banner Cards
             Row(
@@ -71,47 +67,47 @@ fun HistoryScreen(
             ) {
                 // Sessions Stat Card
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = PurpleContainer),
+                    colors = CardDefaults.cardColors(containerColor = BrandPrimaryContainer),
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                     modifier = Modifier.weight(1f)
                 ) {
                     Column(Modifier.padding(14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.DirectionsCar, null, tint = PurplePrimary, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Filled.DirectionsCar, null, tint = BrandPrimary, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Total sessions", fontSize = 12.sp, color = PurplePrimary, fontWeight = FontWeight.Medium)
+                            Text("Total sessions", fontSize = 12.sp, color = BrandPrimary, fontWeight = FontWeight.Medium)
                         }
                         Spacer(Modifier.height(4.dp))
-                        Text("${sessionsList.size}", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = PurplePrimary)
+                        Text("${sessionsList.size}", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BrandPrimary)
                     }
                 }
 
                 // Total Spent Stat Card
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = TealBg),
+                    colors = CardDefaults.cardColors(containerColor = BrandAccentContainer),
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                     modifier = Modifier.weight(1f)
                 ) {
                     Column(Modifier.padding(14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Payments, null, tint = TealAccent, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Filled.Payments, null, tint = BrandAccent, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Total spent", fontSize = 12.sp, color = TealAccent, fontWeight = FontWeight.Medium)
+                            Text("Total spent", fontSize = 12.sp, color = BrandAccent, fontWeight = FontWeight.Medium)
                         }
                         Spacer(Modifier.height(4.dp))
                         val totalSpent = sessionsList.sumOf { it.fee ?: 0.0 }
-                        Text("RM%.2f".format(totalSpent), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = TealAccent)
+                        Text("RM%.2f".format(totalSpent), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BrandAccent)
                     }
                 }
             }
 
             if (state.isLoading) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = PurplePrimary)
+                    CircularProgressIndicator(color = BrandPrimary)
                 }
             } else if (sessionsList.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No parking history found.", color = Color.Gray)
+                    Text("No parking history found.", color = TextMuted)
                 }
             } else {
                 LazyColumn(
@@ -173,12 +169,12 @@ private fun HistoryItemCard(session: ParkingSession, lot: ParkingLot?, onPayNow:
 
                 if (isUnpaid) {
                     Surface(
-                        color = Color(0xFFFFEBEE),
+                        color = StatusFullBg,
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Text(
                             "Unpaid",
-                            color = Color(0xFFC62828),
+                            color = StatusFull,
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -190,7 +186,7 @@ private fun HistoryItemCard(session: ParkingSession, lot: ParkingLot?, onPayNow:
                         "RM%.2f".format(session.fee ?: 0.0),
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
-                        color = PurplePrimary
+                        color = BrandPrimary
                     )
                 }
             }
@@ -198,22 +194,22 @@ private fun HistoryItemCard(session: ParkingSession, lot: ParkingLot?, onPayNow:
             Spacer(Modifier.height(10.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Schedule, null, tint = Color.Gray, modifier = Modifier.size(16.dp))
+                Icon(Icons.Filled.Schedule, null, tint = TextMuted, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(
                     "Start: ${session.startTime?.let { DateUtils.formatHistoryTimestamp(it) } ?: "-"}",
                     fontSize = 12.sp,
-                    color = Color.DarkGray
+                    color = TextSecondary
                 )
             }
             Spacer(Modifier.height(2.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Schedule, null, tint = Color.Gray, modifier = Modifier.size(16.dp))
+                Icon(Icons.Filled.Schedule, null, tint = TextMuted, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(
                     "End: ${session.endTime?.let { DateUtils.formatHistoryTimestamp(it) } ?: "-"}",
                     fontSize = 12.sp,
-                    color = Color.DarkGray
+                    color = TextSecondary
                 )
             }
 
@@ -221,7 +217,7 @@ private fun HistoryItemCard(session: ParkingSession, lot: ParkingLot?, onPayNow:
                 Spacer(Modifier.height(10.dp))
                 Button(
                     onClick = onPayNow,
-                    colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary),
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(Icons.Filled.Payments, null, modifier = Modifier.size(16.dp))

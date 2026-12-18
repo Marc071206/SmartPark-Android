@@ -18,6 +18,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import com.example.smartpark.ui.theme.*
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
@@ -161,13 +163,20 @@ fun SmartParkNavGraph() {
             modifier = Modifier.weight(1f),
             bottomBar = {
                 if (!isLandscape && showNavigation) {
-                    NavigationBar {
+                    NavigationBar(containerColor = CardSurface, tonalElevation = 0.dp) {
                         bottomTabs.forEach { tab ->
                             NavigationBarItem(
                                 selected = currentRoute == tab.route,
                                 onClick = { onTabSelected(tab.route) },
                                 icon = { Icon(tab.icon, contentDescription = tab.label) },
-                                label = { Text(tab.label) }
+                                label = { Text(tab.label) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = BrandPrimary,
+                                    selectedTextColor = BrandPrimary,
+                                    indicatorColor = BrandPrimaryContainer,
+                                    unselectedIconColor = TextMuted,
+                                    unselectedTextColor = TextMuted
+                                )
                             )
                         }
                     }

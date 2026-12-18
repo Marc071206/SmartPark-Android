@@ -1,5 +1,6 @@
 package com.example.smartpark.ui.screens.admin
 
+import com.example.smartpark.ui.theme.*
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -83,7 +84,7 @@ fun AdminTariffScreen(viewModel: AdminTariffViewModel) {
                     )
                 }
                 if (state.paymentMethods.isEmpty()) {
-                    item { Text("No payment methods yet — tap + to add one.", color = Color.Gray, modifier = Modifier.padding(vertical = 8.dp)) }
+                    item { Text("No payment methods yet — tap + to add one.", color = TextMuted, modifier = Modifier.padding(vertical = 8.dp)) }
                 } else {
                     items(state.paymentMethods.sortedBy { it.displayOrder }, key = { it.id ?: it.name }) { method ->
                         PaymentMethodRow(
@@ -105,7 +106,7 @@ fun AdminTariffScreen(viewModel: AdminTariffViewModel) {
                     )
                 }
                 if (state.holidays.isEmpty()) {
-                    item { Text("No public holidays yet — tap + to add one.", color = Color.Gray, modifier = Modifier.padding(vertical = 8.dp)) }
+                    item { Text("No public holidays yet — tap + to add one.", color = TextMuted, modifier = Modifier.padding(vertical = 8.dp)) }
                 } else {
                     items(state.holidays.sortedBy { it.date }, key = { it.id ?: it.date }) { holiday ->
                         HolidayRow(
@@ -187,7 +188,7 @@ private fun SectionHeader(title: String, subtitle: String, onAdd: () -> Unit) {
     ) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = TextMuted)
         }
         FilledIconButton(onClick = onAdd) { Icon(Icons.Filled.Add, contentDescription = "Add") }
     }
@@ -208,7 +209,7 @@ private fun PaymentMethodRow(method: PaymentMethod, onEdit: () -> Unit, onDelete
                 Text(method.name, fontWeight = FontWeight.Medium)
                 Text(
                     "${method.type} · order ${method.displayOrder}" + if (!method.isActive) " · hidden from users" else "",
-                    style = MaterialTheme.typography.bodySmall, color = Color.Gray
+                    style = MaterialTheme.typography.bodySmall, color = TextMuted
                 )
             }
             IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, contentDescription = "Edit") }
@@ -229,7 +230,7 @@ private fun HolidayRow(holiday: PublicHoliday, onEdit: () -> Unit, onDelete: () 
         ) {
             Column(Modifier.weight(1f)) {
                 Text(holiday.name, fontWeight = FontWeight.Medium)
-                Text(formatDisplayDate(holiday.date), style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                Text(formatDisplayDate(holiday.date), style = MaterialTheme.typography.bodySmall, color = TextMuted)
             }
             IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, contentDescription = "Edit") }
             IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, contentDescription = "Delete") }
@@ -289,10 +290,10 @@ private fun PaymentMethodFormDialog(
                             modifier = Modifier
                                 .size(56.dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(Color(0xFFE0E0E0)),
+                                .background(DividerColor),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Filled.Image, contentDescription = null, tint = Color.Gray)
+                            Icon(Icons.Filled.Image, contentDescription = null, tint = TextMuted)
                         }
                     }
                     Spacer(Modifier.width(12.dp))
@@ -428,7 +429,7 @@ private fun HolidayFormDialog(
                 )
                 Text(
                     "Uses the Kuala Lumpur, Malaysia public holiday calendar.",
-                    style = MaterialTheme.typography.bodySmall, color = Color.Gray
+                    style = MaterialTheme.typography.bodySmall, color = TextMuted
                 )
             }
         },

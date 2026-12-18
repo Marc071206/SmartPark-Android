@@ -1,5 +1,6 @@
 package com.example.smartpark.ui.screens.reservation
 
+import com.example.smartpark.ui.theme.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 
@@ -24,8 +25,6 @@ import com.example.smartpark.data.model.User
 import com.example.smartpark.ui.viewmodel.ReservationViewModel
 import kotlinx.coroutines.delay
 
-private val PurplePrimary = Color(0xFF673AB7)
-private val PurpleContainer = Color(0xFFEDE7F6)
 
 /**
  * Shown on the Bookings tab when there's no lot chosen and no reservation
@@ -49,14 +48,14 @@ fun NoActiveBookingScreen(onFindParking: () -> Unit) {
                 modifier = Modifier
                     .size(64.dp)
                     .clip(CircleShape)
-                    .background(PurpleContainer),
+                    .background(BrandPrimaryContainer),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Filled.DateRange,
                     contentDescription = null,
                     modifier = Modifier.size(32.dp),
-                    tint = PurplePrimary
+                    tint = BrandPrimary
                 )
             }
 
@@ -79,7 +78,7 @@ fun NoActiveBookingScreen(onFindParking: () -> Unit) {
 
             Button(
                 onClick = onFindParking,
-                colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary)
+                colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary)
             ) {
                 Text("Find Parking", color = Color.White)
             }
@@ -122,14 +121,14 @@ fun ReservationScreen(
                 modifier = Modifier
                     .size(64.dp)
                     .clip(CircleShape)
-                    .background(PurpleContainer),
+                    .background(BrandPrimaryContainer),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Filled.DateRange,
                     contentDescription = null,
                     modifier = Modifier.size(32.dp),
-                    tint = PurplePrimary
+                    tint = BrandPrimary
                 )
             }
 
@@ -149,7 +148,7 @@ fun ReservationScreen(
             Spacer(Modifier.height(24.dp))
 
             if (state.isLoading) {
-                CircularProgressIndicator(color = PurplePrimary)
+                CircularProgressIndicator(color = BrandPrimary)
             } else if (state.reservation != null) {
                 // --- ACTIVE RESERVATION CARD ---
                 ElevatedCard(
@@ -166,7 +165,7 @@ fun ReservationScreen(
                             Icon(
                                 Icons.Filled.CheckCircle,
                                 contentDescription = null,
-                                tint = PurplePrimary
+                                tint = BrandPrimary
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
@@ -198,7 +197,7 @@ fun ReservationScreen(
                         Button(
                             onClick = onStartParkingFromReservation,
                             modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary)
+                            colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary)
                         ) {
                             Text("I've Arrived — Start Session", color = Color.White)
                         }
@@ -232,7 +231,7 @@ fun ReservationScreen(
                             text = "Position #${state.queuePosition ?: 1}",
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold,
-                            color = PurplePrimary
+                            color = BrandPrimary
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
@@ -253,7 +252,7 @@ fun ReservationScreen(
                             Spacer(Modifier.height(16.dp))
                             Card(
                                 colors = CardDefaults.cardColors(
-                                    containerColor = PurpleContainer
+                                    containerColor = BrandPrimaryContainer
                                 ),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -264,20 +263,20 @@ fun ReservationScreen(
                                     Icon(
                                         Icons.Filled.NotificationsActive,
                                         contentDescription = null,
-                                        tint = PurplePrimary
+                                        tint = BrandPrimary
                                     )
                                     Spacer(Modifier.height(4.dp))
                                     Text(
                                         "A slot is available!",
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
-                                        color = PurplePrimary
+                                        color = BrandPrimary
                                     )
                                     Spacer(Modifier.height(8.dp))
                                     Button(
                                         onClick = { viewModel.reserve(user.id ?: "", lot) },
                                         modifier = Modifier.fillMaxWidth(),
-                                        colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary)
+                                        colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary)
                                     ) {
                                         Text("Claim & Reserve Now", color = Color.White)
                                     }
@@ -327,7 +326,7 @@ fun ReservationScreen(
                         Button(
                             onClick = { viewModel.reserve(user.id ?: "", lot) },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary)
+                            colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary)
                         ) {
                             Text("Reserve Now (20-min hold)", color = Color.White)
                         }
@@ -337,7 +336,7 @@ fun ReservationScreen(
                         OutlinedButton(
                             onClick = { viewModel.joinWaitingQueue(user.id ?: "", lot) },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = PurplePrimary)
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = BrandPrimary)
                         ) {
                             Text("Join Waiting Queue")
                         }
@@ -348,7 +347,7 @@ fun ReservationScreen(
             Spacer(Modifier.height(24.dp))
 
             TextButton(onClick = onDone) {
-                Text("Back to Map", color = PurplePrimary)
+                Text("Back to Map", color = BrandPrimary)
             }
         }
     }
